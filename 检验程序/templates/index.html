@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quant · 检验程序</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #1a1d27;
+    --border: #2a2d38;
+    --text: #c9d1d9;
+    --text-dim: #6e7681;
+    --green: #3fb950;
+    --red: #f85149;
+    --blue: #58a6ff;
+    --orange: #d2991d;
+    --accent: #7c3aed;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px; border-bottom: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  .header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .btn-reset-header {
+    padding: 6px 16px; background: transparent; color: var(--red);
+    border: 1px solid var(--red); border-radius: 6px;
+    font-size: 13px; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-reset-header:hover { background: rgba(248,81,73,0.1); }
+
+  /* main */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* columns */
+  .col { padding: 20px; display: flex; flex-direction: column; overflow-y: auto; }
+  .col-left { width: 280px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--panel); }
+  .col-mid { flex: 1; min-width: 0; border-right: 1px solid var(--border); }
+  .col-right { flex: 1; min-width: 0; }
+
+  .col-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text-dim);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .col-title .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-red { background: var(--red); }
+  .dot-green { background: var(--green); }
+  .badge { font-size: 10px; background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 8px; margin-left: 4px; }
+
+  /* env check */
+  .check-list { list-style: none; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; margin-bottom: 6px;
+    background: var(--bg); border-radius: 8px; border: 1px solid var(--border);
+  }
+  .check-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .check-icon.ok { color: var(--green); }
+  .check-icon.fail { color: var(--red); }
+  .check-info { flex: 1; }
+  .check-name { font-size: 13px; font-weight: 500; }
+  .check-detail { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .env-status {
+    margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; text-align: center;
+  }
+  .env-status.pass { background: rgba(63,185,80,0.12); color: var(--green); }
+  .env-status.fail { background: rgba(248,81,73,0.12); color: var(--red); }
+
+  /* mid sections */
+  .mid-section { margin-bottom: 0; }
+  .mid-section-label {
+    font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 8px;
+  }
+  .section-divider {
+    height: 1px; background: var(--border); margin: 16px 0;
+  }
+
+  /* scroll list */
+  .scroll-list {
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); overflow-y: auto; max-height: 130px;
+  }
+  .scroll-list-item {
+    padding: 9px 12px; font-size: 13px; cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .scroll-list-item:last-child { border-bottom: none; }
+  .scroll-list-item:hover { background: rgba(124,58,237,0.08); }
+  .scroll-list-item.active {
+    background: rgba(124,58,237,0.18); color: #fff; font-weight: 500;
+  }
+  .scroll-list-item .check-mark { opacity: 0; font-size: 12px; flex-shrink: 0; }
+  .scroll-list-item.active .check-mark { opacity: 1; color: var(--accent); }
+  .scroll-list:empty::after {
+    content: '— 等待环境检验 —'; display: block; padding: 12px;
+    color: var(--text-dim); font-size: 12px; text-align: center;
+  }
+
+  /* params */
+  .params-row { display: flex; gap: 10px; }
+  .param-item { flex: 1; }
+  .param-item label {
+    display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px;
+  }
+  .param-item input {
+    width: 100%; padding: 8px 10px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; outline: none;
+  }
+  .param-item input:focus { border-color: var(--accent); }
+  .param-item input:disabled { opacity: 0.3; cursor: not-allowed; }
+  .param-item input::placeholder { color: #8b949e; opacity: 1; }
+  .param-item input:disabled::placeholder { color: #6e7681; opacity: 1; }
+
+  /* run button */
+  .btn-run {
+    width: 100%; padding: 12px; border: none; border-radius: 8px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff;
+    transition: opacity 0.15s; position: relative; overflow: hidden;
+  }
+  .btn-run:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-run:not(:disabled):hover { opacity: 0.9; }
+  .btn-progress-fill {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: rgba(255,255,255,0.15);
+    transition: width 0.3s ease; border-radius: 8px 0 0 8px;
+  }
+  .btn-run .btn-text { position: relative; z-index: 1; }
+  .btn-run.running { background: #5a3fb0; }
+  .eta-text { text-align: center; margin-top: 8px; font-size: 12px; color: var(--dim); }
+
+  /* results */
+  .result-empty { text-align: center; color: var(--text-dim); padding-top: 80px; font-size: 14px; }
+  .metrics-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .metrics-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .metrics-table .label { color: var(--text-dim); width: 50%; }
+  .metrics-table .value { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+  .value.good { color: var(--green); }
+  .value.bad { color: var(--red); }
+
+  .summary-box {
+    margin: 12px 0; padding: 12px 16px;
+    background: var(--bg); border-radius: 8px;
+    border-left: 3px solid var(--accent);
+    font-size: 13px; line-height: 1.5; white-space: pre-line;
+  }
+
+  .mini-chart { margin-top: 16px; }
+  .mini-chart canvas { width: 100%; height: 200px; }
+
+  /* footer */
+  .footer {
+    padding: 8px 24px; border-top: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  .footer .status-text { font-size: 12px; color: var(--text-dim); }
+
+  /* locked */
+  .col-mid.locked::after {
+    content: "⏳ 等待环境检验通过";
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(15,17,23,0.85);
+    color: var(--text-dim); font-size: 15px; z-index: 2;
+  }
+  .col-mid { position: relative; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .report-meta { font-size: 11px; color: var(--text-dim); margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); text-align: right; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Quant · 回测检验程序</h1>
+  <button class="btn-reset-header" id="btnReset">↺ 重置</button>
+</div>
+
+<div class="main">
+  <!-- ===== LEFT: 环境检验 ===== -->
+  <div class="col col-left" id="leftPanel">
+    <div class="col-title"><span class="dot dot-red" id="envDot"></span> 运行环境</div>
+    <ul class="check-list" id="checkList"></ul>
+    <div class="env-status fail" id="envStatus">⏳ 检查中…</div>
+    <button class="btn-history" id="btnHistory" style="margin-top:16px;width:100%;padding:10px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:13px;">📋 历史测试记录</button>
+  </div>
+
+  <!-- ===== MID: 四区配置 ===== -->
+  <div class="col col-mid locked" id="midPanel">
+    <div class="col-title">⚙️ 测试配置</div>
+
+    <!-- ① 模型 -->
+    <div class="mid-section">
+      <div class="mid-section-label">📦 模型版本</div>
+      <div class="scroll-list" id="modelList"></div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- ② 测试集 -->
+    <div class="mid-section">
+      <div class="mid-section-label">📁 测试数据集</div>
+      <div class="scroll-list" id="datasetList"></div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- ③ 参数 -->
+    <div class="mid-section">
+      <div class="mid-section-label">🎛️ 参数设置</div>
+      <div class="params-row">
+        <div class="param-item">
+          <label>短均线 MA</label>
+          <input type="number" id="paramShort" value="10" min="2" max="120" placeholder="短均线" disabled>
+        </div>
+        <div class="param-item">
+          <label>长均线 MA</label>
+          <input type="number" id="paramLong" value="60" min="5" max="250" placeholder="长均线" disabled>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- ④ 执行 -->
+    <div class="mid-section">
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px;color:var(--text-dim);cursor:pointer;">
+          <input type="checkbox" id="quickMode" checked style="margin-right:4px;accent-color:var(--accent);">
+          ⚡ 快速模式（v5: 仅测近3年 | v1.x: 跳过扫参）
+        </label>
+      </div>
+      <button class="btn-run" id="btnRun" disabled>
+        <div class="btn-progress-fill" id="btnProgressFill" style="width:0%"></div>
+        <span class="btn-text" id="btnText">▶ 运行回测</span>
+      </button>
+      <div class="eta-text" id="etaText" style="display:none;">预计剩余: --</div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT: 结果 ===== -->
+  <div class="col col-right" id="rightPanel">
+    <div class="col-title">📋 结果报告 <span class="badge" id="versionBadge">v1</span></div>
+    <div class="result-empty" id="resultEmpty">等待运行…</div>
+    <div id="resultContent" style="display:none;">
+      <div class="summary-box" id="summaryBox"></div>
+      <table class="metrics-table" id="metricsTable"></table>
+      <div class="mini-chart"><canvas id="navChart"></canvas></div>
+      <div id="windowDetailsBox" style="margin-top:16px;display:none;">
+        <div style="font-size:13px;font-weight:500;color:var(--text-dim);margin-bottom:8px;">📋 各窗口详情</div>
+        <table class="metrics-table" id="windowDetailsTable"></table>
+      </div>
+      <div class="report-meta" id="reportMeta"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span class="status-text" id="footerStatus">就绪</span>
+</div>
+
+<script>
+// ==================== STATE ====================
+let envOK = false;
+let currentTaskId = null;
+let pollTimer = null;
+let taskStartTime = null;  // 任务开始时间，用于计算 ETA
+let etaHistory = [];  // [pct, time] 对，用于平滑 ETA
+let selectedModelId = null;
+let selectedDatasetPath = null;
+
+// ==================== DOM REFS ====================
+const $checkList = document.getElementById('checkList');
+const $envStatus = document.getElementById('envStatus');
+const $envDot = document.getElementById('envDot');
+const $midPanel = document.getElementById('midPanel');
+const $modelList = document.getElementById('modelList');
+const $datasetList = document.getElementById('datasetList');
+const $paramShort = document.getElementById('paramShort');
+const $paramLong = document.getElementById('paramLong');
+const $btnRun = document.getElementById('btnRun');
+const $btnProgressFill = document.getElementById('btnProgressFill');
+const $btnText = document.getElementById('btnText');
+const $resultEmpty = document.getElementById('resultEmpty');
+const $resultContent = document.getElementById('resultContent');
+const $summaryBox = document.getElementById('summaryBox');
+const $metricsTable = document.getElementById('metricsTable');
+const $reportMeta = document.getElementById('reportMeta');
+const $windowDetailsBox = document.getElementById('windowDetailsBox');
+const $windowDetailsTable = document.getElementById('windowDetailsTable');
+const $footerStatus = document.getElementById('footerStatus');
+const $versionBadge = document.getElementById('versionBadge');
+const $btnReset = document.getElementById('btnReset');
+
+// ==================== SCROLL LIST HELPERS ====================
+function buildScrollList(container, items, formatFn, onChange) {
+  container.innerHTML = items.map((item, i) => {
+    const { label, value } = formatFn(item, i);
+    const isFirst = i === 0;
+    return `<div class="scroll-list-item${isFirst ? ' active' : ''}" data-value="${value}">
+      <span class="check-mark">✓</span>${label}
+    </div>`;
+  }).join('');
+  // click handlers
+  container.querySelectorAll('.scroll-list-item').forEach(el => {
+    el.addEventListener('click', () => {
+      container.querySelectorAll('.scroll-list-item').forEach(e => e.classList.remove('active'));
+      el.classList.add('active');
+      onChange(el.dataset.value);
+    });
+  });
+  // return first value
+  if (items.length > 0) {
+    onChange(formatFn(items[0], 0).value);
+  }
+}
+
+// ==================== INIT ====================
+async function checkEnv() {
+  $footerStatus.textContent = '正在检查环境…';
+  try {
+    const resp = await fetch('/api/check_env');
+    const data = await resp.json();
+
+    $checkList.innerHTML = data.checks.map(c => `
+      <li class="check-item">
+        <span class="check-icon ${c.ok ? 'ok' : 'fail'}">${c.ok ? '✓' : '✗'}</span>
+        <div class="check-info">
+          <div class="check-name">${c.name}</div>
+          <div class="check-detail">${c.info}</div>
+        </div>
+      </li>
+    `).join('');
+
+    envOK = data.all_ok;
+    if (envOK) {
+      $envStatus.textContent = '✅ 全部通过 — 环境就绪';
+      $envStatus.className = 'env-status pass';
+      $envDot.className = 'dot dot-green';
+      $midPanel.classList.remove('locked');
+      unlockMid(data.models, data.datasets);
+      $footerStatus.textContent = '环境检验通过，请选择模型和数据集';
+    } else {
+      $envStatus.textContent = '❌ 部分未通过 — 请修复后重置';
+      $envStatus.className = 'env-status fail';
+      $envDot.className = 'dot dot-red';
+      $footerStatus.textContent = '环境检验未通过，中间面板已锁定';
+    }
+  } catch (e) {
+    $envStatus.textContent = '⚠ 无法连接后端服务';
+    $envStatus.className = 'env-status fail';
+    $footerStatus.textContent = '连接失败，请确保 python app.py 已启动';
+  }
+}
+
+function unlockMid(models, datasets) {
+  // 模型列表
+  selectedModelId = null;
+  buildScrollList($modelList, models, (m, i) => ({
+    label: m.id,
+    value: m.id,
+  }), (val) => {
+    selectedModelId = val;
+    updateMAInputs(val);
+    $versionBadge.textContent = val;
+    loadCache(val);
+  });
+
+  // 数据集列表
+  selectedDatasetPath = null;
+  buildScrollList($datasetList, datasets, (d, i) => ({
+    label: `${d.filename}（${d.size_kb} KB）`,
+    value: d.path,
+  }), (val) => { selectedDatasetPath = val; });
+
+  $paramShort.disabled = false;
+  $paramLong.disabled = false;
+  $btnRun.disabled = false;
+  updateMAInputs(selectedModelId);
+}
+
+function updateMAInputs(modelId) {
+  const isGrid = modelId && modelId.startsWith('v1.1');
+  const isMulti = modelId && (modelId.startsWith('v2') || modelId.startsWith('v4') || modelId.startsWith('v5'));
+  if (isGrid || isMulti) {
+    $paramShort.disabled = true;
+    $paramShort.value = '';
+    $paramShort.placeholder = isMulti ? '多指数' : '网格默认';
+    $paramLong.disabled = true;
+    $paramLong.value = '';
+    $paramLong.placeholder = isMulti ? '轮动' : '网格默认';
+  } else {
+    $paramShort.disabled = false;
+    $paramShort.placeholder = '短均线';
+    $paramShort.value = '10';
+    $paramLong.disabled = false;
+    $paramLong.placeholder = '长均线';
+    $paramLong.value = '60';
+  }
+}
+
+function lockMid() {
+  $midPanel.classList.add('locked');
+  $modelList.innerHTML = '';
+  $datasetList.innerHTML = '';
+  $paramShort.disabled = true;
+  $paramLong.disabled = true;
+  $btnRun.disabled = true;
+  $btnRun.classList.remove('running');
+  $btnProgressFill.style.width = '0%';
+  $btnText.textContent = '▶ 运行回测';
+}
+
+// ==================== RUN ====================
+$btnRun.addEventListener('click', async () => {
+  if (!envOK || !selectedModelId || !selectedDatasetPath) return;
+  const isAuto = selectedModelId.startsWith('v1.1') || selectedModelId.startsWith('v2') || selectedModelId.startsWith('v3') || selectedModelId.startsWith('v4');
+  const params = isAuto ? {} : {
+    ma_short: parseInt($paramShort.value) || 10,
+    ma_long: parseInt($paramLong.value) || 60,
+  };
+
+  $btnRun.disabled = true;
+  $btnRun.classList.add('running');
+  $paramShort.disabled = true;
+  $paramLong.disabled = true;
+  $btnText.textContent = '⏳ 提交任务…';
+  $btnProgressFill.style.width = '5%';
+  $resultEmpty.style.display = 'block';
+  $resultContent.style.display = 'none';
+  $footerStatus.textContent = '回测运行中…';
+
+  try {
+    const resp = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model_id: selectedModelId,
+        dataset_path: selectedDatasetPath,
+        params,
+        quick_mode: document.getElementById('quickMode').checked,
+      }),
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      alert('启动失败: ' + data.error);
+      resetMidControls();
+      return;
+    }
+    currentTaskId = data.task_id;
+    taskStartTime = Date.now();
+    etaHistory = [];  // 清空 ETA 历史
+    pollProgress();
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+    resetMidControls();
+  }
+});
+
+function pollProgress() {
+  if (!currentTaskId) return;
+  pollTimer = setTimeout(async () => {
+    try {
+      const resp = await fetch('/api/progress/' + currentTaskId);
+      const data = await resp.json();
+      if (!data.ok) { stopPoll(); return; }
+
+      const pct = data.progress || 0;
+      $btnProgressFill.style.width = pct + '%';
+
+      if (data.status === 'running') {
+        // 平滑 ETA：用最近 5 个采样点中位数的速率
+        const $eta = document.getElementById('etaText');
+        if (taskStartTime && pct > 2) {
+          const now = Date.now();
+          etaHistory.push([pct, now]);
+          // 只保留最近 5 个点
+          if (etaHistory.length > 5) etaHistory.shift();
+          
+          // 用最早和最晚的点计算速率（抗抖动）
+          if (etaHistory.length >= 3) {
+            const first = etaHistory[0];
+            const last = etaHistory[etaHistory.length - 1];
+            const dpct = last[0] - first[0];
+            const dt = (last[1] - first[1]) / 1000;
+            if (dpct > 0.5 && dt > 1) {
+              const rate = dpct / dt;  // %/s
+              const remainingPct = 100 - pct;
+              const remaining = remainingPct / rate;
+              if (remaining > 0 && remaining < 3600) {
+                const mins = Math.floor(remaining / 60);
+                const secs = Math.floor(remaining % 60);
+                if (mins > 0) {
+                  $eta.textContent = `预计剩余: ${mins}min${secs}s`;
+                } else {
+                  $eta.textContent = `预计剩余: ${secs}s`;
+                }
+                $eta.style.display = 'block';
+              }
+            }
+          }
+        }
+        
+        // 根据进度区间显示当前阶段 (加权: rebalance=20: 10%-76%, rebalance=60: 76%-98%)
+        let phase = '';
+        if (pct < 3) phase = '加载模块中…';
+        else if (pct < 8) phase = '构建特征中…';
+        else if (pct < 10) phase = '准备回测…';
+        else if (pct < 80) phase = 'rebalance=20d 回测中';
+        else if (pct < 98) phase = 'rebalance=60d 回测中';
+        else phase = '汇总结果中…';
+        
+        $btnText.textContent = `⏳ ${phase} ${pct}%`;
+        pollProgress();
+      } else if (data.status === 'done') {
+        document.getElementById('etaText').style.display = 'none';
+        $btnText.textContent = '✅ 完成';
+        $btnProgressFill.style.width = '100%';
+        $btnRun.classList.remove('running');
+        $footerStatus.textContent = '回测完成 — 结果已保存';
+        showResult(data.result, data.report_path);
+        stopPoll();
+        resetMidControls();
+      } else if (data.status === 'error') {
+        document.getElementById('etaText').style.display = 'none';
+        $btnText.textContent = '❌ 失败';
+        $btnRun.classList.remove('running');
+        $footerStatus.textContent = '回测出错: ' + (data.error || '未知');
+        stopPoll();
+        resetMidControls();
+      }
+    } catch { stopPoll(); }
+  }, 600);
+}
+
+async function loadCache(modelId) {
+  // v2+ 模型自动加载缓存
+  if (!modelId || modelId.startsWith('v1')) return;
+  try {
+    const resp = await fetch('/api/cache/' + encodeURIComponent(modelId));
+    const data = await resp.json();
+    if (data.ok && data.result) {
+      showResult(data.result, '');
+      $footerStatus.textContent = '📦 已加载缓存';
+    }
+  } catch(e) {}
+}
+
+function stopPoll() {
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  currentTaskId = null;
+  taskStartTime = null;
+  etaHistory = [];
+  document.getElementById('etaText').style.display = 'none';
+}
+
+function resetMidControls() {
+  $paramShort.disabled = false;
+  $paramLong.disabled = false;
+  $btnRun.disabled = false;
+  updateMAInputs(selectedModelId);
+}
+
+// ==================== SHOW RESULT ====================
+function showResult(result, reportPath) {
+  $resultEmpty.style.display = 'none';
+  $resultContent.style.display = 'block';
+
+  $summaryBox.textContent = result.summary || '';
+
+  const m = result.metrics || {};
+  const hasWindows = m['验证窗口数'] !== undefined;
+  const rows = [
+    ['累计收益率', m['累计收益率'], '%', m['累计收益率'] > 0],
+    ['年化收益率 (CAGR)', m['年化收益率_CAGR'], '%', m['年化收益率_CAGR'] > 0],
+    ['买入持有累计收益', m['买入持有累计收益'], '%', null],
+    ['买入持有年化收益', m['买入持有年化收益'], '%', null],
+    ['年化波动率', m['年化波动率'], '%', null],
+    ['夏普比率', m['夏普比率'], '', m['夏普比率'] > 1 ? true : (m['夏普比率'] < 0 ? false : null)],
+    ['最大回撤', m['最大回撤'], '%', m['最大回撤'] > -20],
+    ['卡尔玛比率', m['卡尔玛比率'], '', m['卡尔玛比率'] > 0.5],
+    ['胜率', m['胜率'], '%', m['胜率'] > 50],
+    ['盈亏比', m['盈亏比'], '', m['盈亏比'] > 1.5],
+    ['交易年数', m['交易年数'], '', null],
+  ];
+  if (hasWindows) {
+    rows.push(
+      ['验证窗口数', m['验证窗口数'], ' 个', null],
+      ['最常见参数', m['最常见参数'], '', null],
+      ['参数出现频次', m['参数出现次数'], '', null],
+    );
+  } else {
+    rows.push(
+      ['金叉/死叉次数', `${m['金叉次数']} / ${m['死叉次数']}`, '', null],
+    );
+  }
+  $metricsTable.innerHTML = rows.map(r => {
+    const v = r[1]; const unit = r[2]; let cls = '';
+    if (r[3] === true) cls = 'good';
+    else if (r[3] === false) cls = 'bad';
+    const display = v !== undefined && v !== null ? v + unit : '—';
+    return `<tr><td class="label">${r[0]}</td><td class="value ${cls}">${display}</td></tr>`;
+  }).join('');
+
+  drawChart(result.nav_data || []);
+
+  const wd = result.window_details;
+  if (wd && wd.length > 0) {
+    $windowDetailsBox.style.display = 'block';
+    $windowDetailsTable.innerHTML =
+      `<tr><td class="label" style="font-size:11px;color:var(--text-dim);">窗口</td>` +
+      `<td class="label" style="font-size:11px;color:var(--text-dim);">训练段</td>` +
+      `<td class="label" style="font-size:11px;color:var(--text-dim);">测试段</td>` +
+      `<td class="label" style="font-size:11px;color:var(--text-dim);">最优参数</td>` +
+      `<td class="label" style="font-size:11px;color:var(--text-dim);">训练夏普</td>` +
+      `<td class="label" style="font-size:11px;color:var(--text-dim);">测试收益</td></tr>` +
+      wd.map(w => `<tr>
+        <td class="value" style="width:40px;">W${w.window}</td>
+        <td class="label" style="width:auto;">${w.train_period}</td>
+        <td class="label" style="width:auto;">${w.test_period}</td>
+        <td class="value">MA(${w.best_ma_short},${w.best_ma_long})</td>
+        <td class="value ${w.train_sharpe > 0.5 ? 'good' : (w.train_sharpe < 0 ? 'bad' : '')}">${w.train_sharpe}</td>
+        <td class="value ${w.test_metrics.total_return > 0 ? 'good' : 'bad'}">${w.test_metrics.total_return}%</td>
+      </tr>`).join('');
+  } else {
+    $windowDetailsBox.style.display = 'none';
+  }
+
+  $reportMeta.textContent = `报告: ${reportPath || '(已保存)'}`;
+  $versionBadge.textContent = result.model || 'v1';
+}
+
+// ==================== MINI CHART ====================
+function drawChart(navData) {
+  const canvas = document.getElementById('navChart');
+  if (!canvas || navData.length === 0) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 220 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '200px';
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = 200;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const vals1 = navData.map(d => d.total_value);
+  const vals2 = navData.map(d => d.buyhold_value);
+  const allVals = vals1.concat(vals2);
+  const minY = Math.min(...allVals) * 0.95;
+  const maxY = Math.max(...allVals) * 1.05;
+  const scaleY = v => H - ((v - minY) / (maxY - minY)) * H;
+  const scaleX = i => (i / (navData.length - 1)) * W;
+
+  ctx.strokeStyle = '#2a2d38';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < 5; i++) {
+    const y = (H / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#6e7681';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  navData.forEach((d, i) => {
+    const x = scaleX(i), y = scaleY(d.buyhold_value);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(124,58,237,0.3)');
+  grad.addColorStop(1, 'rgba(124,58,237,0.0)');
+  ctx.strokeStyle = '#7c3aed';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  let lastY;
+  navData.forEach((d, i) => {
+    const x = scaleX(i), y = scaleY(d.total_value);
+    if (i === 0) { ctx.moveTo(x, y); } else ctx.lineTo(x, y);
+    lastY = y;
+  });
+  ctx.stroke();
+  ctx.lineTo(scaleX(navData.length - 1), H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.fillStyle = '#c9d1d9';
+  ctx.font = '11px system-ui';
+  ctx.fillText('策略', 10, 16);
+  ctx.fillStyle = '#6e7681';
+  ctx.fillText('买入持有', 50, 16);
+  ctx.strokeStyle = '#7c3aed';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(4, 12); ctx.lineTo(24, 12); ctx.stroke();
+  ctx.strokeStyle = '#6e7681';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(46, 12); ctx.lineTo(66, 12); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// ==================== RESET ====================
+$btnReset.addEventListener('click', async () => {
+  stopPoll();
+  lockMid();
+  $resultEmpty.style.display = 'block';
+  $resultContent.style.display = 'none';
+  $btnRun.classList.remove('running');
+  $btnProgressFill.style.width = '0%';
+  $btnText.textContent = '▶ 运行回测';
+  $windowDetailsBox.style.display = 'none';
+  envOK = false;
+  selectedModelId = null;
+  selectedDatasetPath = null;
+  $versionBadge.textContent = 'v1';
+  $envStatus.textContent = '⏳ 检查中…';
+  $envStatus.className = 'env-status fail';
+  $envDot.className = 'dot dot-red';
+  $footerStatus.textContent = '已重置，重新检查环境…';
+
+  try { await fetch('/api/reset', { method: 'POST' }); } catch {}
+  checkEnv();
+});
+
+
+// ==================== 历史测试 ====================
+function openHistory() {
+  document.getElementById('historyModal').style.display = 'block';
+  fetch('/api/history').then(r=>r.json()).then(d=>{
+    if (!d.ok) return;
+    let html = '';
+    d.reports.forEach(r=>{
+      const ts = r.file.match(/\d{8}_\d{6}/);
+      const time = ts ? ts[0].replace(/(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/,'$1-$2-$3 $4:$5') : '';
+      html += `<tr onclick="viewReport('${r.file}')" style="cursor:pointer;border-bottom:1px solid var(--border);" 
+        onmouseover="this.style.background='var(--bg-card)'" onmouseout="this.style.background=''">
+        <td style="padding:8px;">${r.model}</td>
+        <td style="padding:8px;color:${r.sharpe>0?'#3fb950':'#f85149'}">${r.sharpe}</td>
+        <td style="padding:8px;color:${r.cumret>0?'#3fb950':'#f85149'}">${r.cumret}%</td>
+        <td style="padding:8px;color:#f85149">${r.maxdd}%</td>
+        <td style="padding:8px;">${r.calmar}</td>
+        <td style="padding:8px;">${r.winrate}%</td>
+        <td style="padding:8px;font-size:10px;color:var(--text-dim);">${time}</td>
+      </tr>`;
+    });
+    document.getElementById('historyTbody').innerHTML = html || '<tr><td colspan="7" style="padding:16px;color:var(--text-dim);">暂无记录</td></tr>';
+  });
+}
+function closeHistory() { document.getElementById('historyModal').style.display = 'none'; }
+function viewReport(file) {
+  fetch('/api/report/'+encodeURIComponent(file)).then(r=>r.json()).then(d=>{
+    if (!d.ok) return;
+    const m = d.report.metrics;
+    alert(
+      `===== ${d.report.model} =====\n\n` +
+      `Sharpe: ${m['夏普比率']}    累计收益: ${m['累计收益率']}%\n` +
+      `最大回撤: ${m['最大回撤']}%    Calmar: ${m['卡尔玛比率']}\n` +
+      `胜率: ${m['胜率']}%    盈亏比: ${m['盈亏比']}\n` +
+      `交易年数: ${m['交易年数']}    调仓次数: ${m['调仓次数']}\n` +
+      `年化波动率: ${m['年化收益率_CAGR']}%\n` +
+      `\n${d.report.summary || ''}`
+    );
+  });
+}
+document.getElementById('btnHistory').addEventListener('click', openHistory);
+
+// ==================== BOOT ====================
+checkEnv();
+</script>
+
+<!-- ===== 历史测试 MODAL ===== -->
+<div id="historyModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);">
+<div style="position:absolute;top:5%;left:5%;right:5%;bottom:5%;background:var(--bg-primary);border-radius:12px;padding:24px;overflow:auto;">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <h3 style="margin:0;color:var(--text);">📋 历史测试记录</h3>
+  <button onclick="closeHistory()" style="padding:6px 16px;background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:16px;">✕</button>
+</div>
+<div id="historyTableContainer" style="overflow:auto;">
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <thead><tr style="background:var(--bg-card);color:var(--text-dim);">
+      <th style="padding:8px;text-align:left;position:sticky;top:0;background:var(--bg-card);">模型</th>
+      <th style="padding:8px;">Sharpe</th><th style="padding:8px;">累计收益</th><th style="padding:8px;">最大回撤</th>
+      <th style="padding:8px;">Calmar</th><th style="padding:8px;">胜率</th><th style="padding:8px;">时间</th>
+    </tr></thead>
+    <tbody id="historyTbody"></tbody>
+  </table>
+</div>
+</div></div>
+</body>
+</html>

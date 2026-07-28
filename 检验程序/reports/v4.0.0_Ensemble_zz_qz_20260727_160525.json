@@ -1,0 +1,31 @@
+{
+  "task_id": "03337520",
+  "timestamp": "20260727_160525",
+  "model": "v4.0.0_Ensemble",
+  "dataset": "zz_qz.csv",
+  "params": {
+    "lookback": 60,
+    "forward": 20,
+    "lgb_weight": 0.6,
+    "lstm_weight": 0.4,
+    "rebalance_days": 20,
+    "indices_count": 8,
+    "lstm_features": 12,
+    "lgb_features": 12,
+    "hidden_dim": 32,
+    "lgb_objective": "lambdarank"
+  },
+  "metrics": {
+    "累计收益率": 8.6,
+    "夏普比率": 0.14,
+    "最大回撤": 47.87,
+    "调仓次数": 96,
+    "交易胜率": 45.8,
+    "覆盖指数": "cybz, hs300, sh_cz, sz50, sz_cz, zz1000, zz500, zz_qz",
+    "模型类型": "Ensemble LGB+LSTM",
+    "训练精度记录": 6
+  },
+  "summary": "Ensemble: LGB(Lambdarank) + LSTM(12-dim), rebalance=20d",
+  "nav_data": [
+    {
+      "date": 
