@@ -2,7 +2,7 @@
 # daily_run.sh — crontab 入口脚本
 # 每天被 crontab 调用: 拉数据 → 跑流水线 → AI 分析 → 推送
 
-cd /home/shengzhaoyuan/Quant
+cd /home/shengzhaoyuan/Projects/Quant
 
 # 日志
 LOG_DIR="v6/logs"

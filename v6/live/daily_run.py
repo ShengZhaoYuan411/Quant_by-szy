@@ -33,7 +33,7 @@ def main():
 
     # 2. 生成信号
     logger.info('[2/4] 生成信号...')
-    from v6.live.signal import generate_signal
+    from v6.live.signal_gen import generate_signal
     signal = generate_signal()
 
     # 3. 格式化并推送

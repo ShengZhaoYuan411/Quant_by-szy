@@ -9,10 +9,16 @@
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
+| v6.2.1 | 2026-08-04 | **fix**: 运行问题修复(语法错误/模块名冲突/依赖升级/路径修复) |
 | v6.2.0 | 2026-07-30 | 批量推理引擎 + 参数网格 + 特征重要性 + 动态风控优化 |
 | v6.1.0 | 2026-07-30 | v5.6 长线特征上线 + 动态风控 + 回填加速 + 接口标准化 + 数据校验 |
 | v6.0.1 | 2026-07-29 | **fix**: 修复 PaperLedger 持久化失败 |
 
+### v6.2.1 变更
+- **fix**: main.py f-string 转义引号语法错误(Python 3.14 无法解析)→ 改为预计算变量
+- **fix**: live/signal.py 与标准库 signal 模块同名导致循环导入 → 重命名 signal_gen.py
+- **chore**: PyO3 0.21→0.29 + numpy 0.21→0.29,支持 Python 3.14(原版本 cargo build 失败)
+- **fix**: daily_run.sh 与 crontab 路径指向旧目录 /home/shengzhaoyuan/Quant → 更正为 ~/Projects/Quant(每日任务曾中断)
 ### v6.2.0 变更
 - **批量推理引擎**：LGB+LSTM 一次性预计算全量特征和序列→回填循环只做风控/优化，1590天 < 5分钟
 - **多进程参数网格**：`--preset baseline aggressive` → `multiprocessing.Pool` 并行，4 核 4 组 < 1 分钟

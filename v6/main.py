@@ -137,8 +137,8 @@ def pipeline(date=None, force_retrain=False):
         max_per=dyn_max_per,
         method='hrp',
     )
-    print(f'      市场: {\"强势\" if regime==\"bull\" else \"弱势\" if regime==\"bear\" else \"震荡\"}'
-          f' → max_per={dyn_max_per} vol={dyn_vol}')
+    regime_label = '强势' if regime == 'bull' else '弱势' if regime == 'bear' else '震荡'
+    print(f'      市场: {regime_label} → max_per={dyn_max_per} vol={dyn_vol}')
     print(f'      权重: {weights}')
 
     # ── 5. 风控 ──
