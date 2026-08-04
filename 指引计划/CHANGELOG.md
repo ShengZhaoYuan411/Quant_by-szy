@@ -19,6 +19,7 @@
 - **fix**: live/signal.py 与标准库 signal 模块同名导致循环导入 → 重命名 signal_gen.py
 - **chore**: PyO3 0.21→0.29 + numpy 0.21→0.29,支持 Python 3.14(原版本 cargo build 失败)
 - **fix**: daily_run.sh 与 crontab 路径指向旧目录 /home/shengzhaoyuan/Quant → 更正为 ~/Projects/Quant(每日任务曾中断)
+- **docs**: 新增《项目报告》(技术栈/架构/环境/进度/可行性评估)
 ### v6.2.0 变更
 - **批量推理引擎**：LGB+LSTM 一次性预计算全量特征和序列→回填循环只做风控/优化，1590天 < 5分钟
 - **多进程参数网格**：`--preset baseline aggressive` → `multiprocessing.Pool` 并行，4 核 4 组 < 1 分钟
