@@ -1,0 +1,19 @@
+# 锁定参数 — 2026-07-30 四组回填对比确定 conservative 最优
+# 2027-01-30 前不改
+preset: conservative
+locked: true
+locked_date: "2026-07-30"
+review_date: "2027-01-30"
+
+regime_params:
+  bull:
+    vol_target: 0.20
+    max_per: 0.30
+  neutral:
+    vol_target: 0.15
+    max_per: 0.25
+  bear:
+    vol_target: 0.10
+    max_per: 0.20
+
+rebalance_threshold: 0.05
