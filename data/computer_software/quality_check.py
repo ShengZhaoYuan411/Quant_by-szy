@@ -5,6 +5,7 @@
 输出: 每只股票条数分布 / ±11% 异常 / 缺失值 / 与基准的时间对齐
 """
 import warnings
+import os
 warnings.filterwarnings("ignore")
 import pandas as pd
 import numpy as np
@@ -22,18 +23,17 @@ print(f"    min={cnt.min()} max={cnt.max()} mean={cnt.mean():.0f} median={cnt.me
 print(f"    条数<2000: {(cnt<2000).sum()} 只 | 条数>=2000: {(cnt>=2000).sum()} 只")
 print(f"    最少5只: {cnt.nsmallest(5).to_dict()}")
 
-print(f"\n[2] 单日涨跌幅 ±11% 异常")
+print(f"\n[2] 单日涨跌幅异常(按板块规则, 阈值+1%缓冲)")
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from price_limit import is_anomaly, get_limit_pct
 df["ret"] = df.groupby("stock_code")["close"].pct_change()
-anom = df[df["ret"].abs() > 0.11]
-print(f"    异常记录: {len(anom):,} 条 / {len(df):,} 总 ({len(anom)/len(df)*100:.2f}%)")
+limits = df["stock_code"].map(get_limit_pct)  # 向量化: 每只股票所在板块的限制
+anom = df[(df["ret"].abs() * 100) > (limits + 1.0)]  # 阈值 + 1% 缓冲
+print(f"    异常记录: {len(anom):,} 条 / {len(df):,} 总 ({len(anom)/len(df)*100:.3f}%)")
 if len(anom):
     print(f"    涉及股票: {anom['stock_code'].nunique()} 只")
     print(f"    按股票 top5: {anom.groupby('stock_code').size().nlargest(5).to_dict()}")
-    # 检查是否集中在上市首日/复权边界
-    first_days = df.groupby("stock_code")["trade_date"].min()
-    anom_days = anom.set_index(["stock_code","trade_date"]).index
-    is_first = [ (c, d) in zip(anom["stock_code"], anom["trade_date"]) and first_days.get(c) == d for c, d in zip(anom["stock_code"], anom["trade_date"]) ]
-    print(f"    其中上市首日: {sum(1 for x in anom_days if x[1]==first_days.get(x[0]))} 条")
 
 print(f"\n[3] 缺失值")
 nulls = df.isnull().sum()

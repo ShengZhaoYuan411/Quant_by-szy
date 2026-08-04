@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "last_updated": "2026-08-04",
+  "source": "交易所涨跌幅限制规则 + 导师裁决(2026-08-04)",
+  "rules": [
+    {"board": "主板",   "code_prefixes": ["600","601","603","605","000","001","002","003"], "limit_pct": 10.0},
+    {"board": "创业板", "code_prefixes": ["300","301"], "limit_pct": 20.0, "note": "2020-08-24 注册制改革前为 ±10%"},
+    {"board": "科创板", "code_prefixes": ["688"], "limit_pct": 20.0},
+    {"board": "北交所", "code_prefixes": ["8","4"], "limit_pct": 30.0, "note": "如后续纳入"}
+  ],
+  "special": {
+    "ST_stock_main_board": {"limit_pct": 5.0, "note": "ST/*ST 主板 ±5%, 需结合最新 ST 状态判断"},
+    "new_listing_first_day": {"note": "新股上市首日无涨跌幅限制(主板 2023-04 起前 5 日无限制等, 规则随政策变化)"}
+  },
+  "usage": "数据质量检查与回测中的涨跌停/异常判断必须读取本文件, 禁止硬编码"
+}
