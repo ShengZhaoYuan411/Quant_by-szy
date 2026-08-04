@@ -6,6 +6,13 @@ __pycache__/
 dist/
 build/
 
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+
 # 虚拟环境
 venv/
 .venv/
@@ -14,8 +21,17 @@ venv/
 v6/cache/model_weights/
 v6/logs/
 
+# Rust 构建产物
+v6/engine/backfill_rs/target/
+
 # 系统
 .DS_Store
 Thumbs.db
 *.swp
 *.swo
+
+# 本地归档(历史产物,不进版本库)
+archive/
+
+# Reasonix 工具元数据
+.reasonix/
