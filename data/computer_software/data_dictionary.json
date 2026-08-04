@@ -1,0 +1,98 @@
+{
+  "dataset": "软件开发板块日线 (申万二级 801104)",
+  "file": "data/computer_software/daily_20260804.parquet",
+  "description": "申万二级'软件开发'行业全部 130 只成分股 2016-01-04 ~ 2026-08-03 日K线, 用于板块内轮动因子研究",
+  "provenance": {
+    "data_source": "新浪财经 (经 akshare 封装)",
+    "api": "ak.stock_zh_a_daily(symbol=sh/sz+code, start_date, end_date, adjust='qfq')",
+    "members_source": "ak.index_component_sw(symbol='801104') — 申万官方成分接口",
+    "fetch_date": "2026-08-04",
+    "members_version_date": "2026-08-04",
+    "members_count": 130,
+    "note": "东财接口(stock_zh_a_hist)2026-08-04 被限流, 统一改用新浪源, 保证 130 只复权口径一致"
+  },
+  "adjustment": {
+    "method": "qfq 前复权",
+    "note": "复权基准为最新交易日, 历史价格按分红送转调整; 与东财 qfq 基准可能不同, 勿混用不同数据源"
+  },
+  "fields": {
+    "trade_date": {
+      "meaning": "交易日期",
+      "unit": "无(日期)",
+      "dtype": "datetime64[ms]",
+      "note": "A股交易日"
+    },
+    "open": {
+      "meaning": "前复权开盘价",
+      "unit": "元",
+      "dtype": "float64"
+    },
+    "high": {
+      "meaning": "前复权最高价",
+      "unit": "元",
+      "dtype": "float64"
+    },
+    "low": {
+      "meaning": "前复权最低价",
+      "unit": "元",
+      "dtype": "float64"
+    },
+    "close": {
+      "meaning": "前复权收盘价",
+      "unit": "元",
+      "dtype": "float64"
+    },
+    "volume": {
+      "meaning": "成交量",
+      "unit": "股",
+      "dtype": "float64",
+      "note": "已按 amount/volume≈close 验证单位=股"
+    },
+    "amount": {
+      "meaning": "成交额",
+      "unit": "元",
+      "dtype": "float64"
+    },
+    "turnover_rate": {
+      "meaning": "换手率",
+      "unit": "小数比例 (0.0381 = 3.81%)",
+      "dtype": "float64",
+      "note": "新浪接口原始比例形式, 非百分比数值"
+    },
+    "stock_code": {
+      "meaning": "股票代码",
+      "unit": "无",
+      "dtype": "str",
+      "note": "6 位数字, 如 688695"
+    },
+    "stock_name": {
+      "meaning": "股票名称",
+      "unit": "无",
+      "dtype": "str"
+    }
+  },
+  "price_limit_rules": {
+    "主板(600/601/603/605/000/001/002/003)": "±10%",
+    "创业板(300/301)": "±20% (2020-08-24 注册制改革前为 ±10%)",
+    "科创板(688)": "±20% (2019-07-22 开板起)",
+    "ST/*ST(主板)": "±5% (以最新状态为准, 未在数据中标记)",
+    "新股上市首日": "无限制/特殊规则, 本数据已包含首日记录",
+    "note": "质量检查中 >±11% 的记录 2258 条全部来自创业/科创板 10-20% 正常波动; 主板 >±11% 为 0 条; 仅 292 条(0.12%)>±20% 待查, 多为 2016-2019 无限制期或极端行情"
+  },
+  "quality": {
+    "total_rows": 244261,
+    "stocks": 130,
+    "date_range": "2016-01-04 ~ 2026-08-03",
+    "missing": "仅收益列(ret)每只最后一行 NaN(边界), 其余零缺失",
+    "latest_date_note": "板块与基准最新均为 2026-08-03 (新浪当日收盘未更新时取上一交易日)",
+    "survivorship_bias": "成分股为 2026-08-04 快照, 含 2021-2024 年计入的次新股, 未包含已退市/调出股票; 计入日期见 members_20260804.csv"
+  },
+  "benchmark": {
+    "file": "data/benchmark/hs300_000300.parquet",
+    "api": "ak.stock_zh_index_daily(symbol='sh000300')",
+    "rows": 2570,
+    "date_range": "2016-01-04 ~ 2026-08-03",
+    "fields": "同板块, 其中 amount/turnover_rate 为 NaN(指数无此数据), volume 为新浪指数接口原始单位(未验证, 以接口输出为准)",
+    "alignment": "与板块 2570 个交易日完全对齐, 无错位"
+  }
+}
