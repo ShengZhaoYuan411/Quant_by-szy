@@ -82,6 +82,25 @@ def pull_all():
     print(f'=== 数据拉取: {datetime.now().strftime("%Y-%m-%d %H:%M")} ===')
     for slug, code in INDEX_MAP.items():
         pull_one(slug, code)
+
+    # v6.1.0: 完整性校验
+    print(f'=== 校验 ===')
+    dates_info = {}
+    for slug in INDEX_MAP:
+        fpath = DATA_DIR / f'{slug}.csv'
+        try:
+            df = pd.read_csv(fpath, index_col='date')
+            dates_info[slug] = str(df.index[-1])[:10]
+        except:
+            dates_info[slug] = 'ERROR'
+    latest = max(dates_info.values()) if dates_info else '?'
+    lagging = [k for k, v in dates_info.items() if v != latest]
+    if lagging:
+        print(f'  ⚠️  {len(lagging)} 个指数滞后的数据: {lagging}')
+        for slug in lagging:
+            print(f'     {slug}: 最新 {dates_info[slug]} (全局最新 {latest})')
+    else:
+        print(f'  ✅ 所有指数对齐到 {latest}')
     print(f'=== 完成 ===')
 
 

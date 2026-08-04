@@ -14,7 +14,7 @@ CACHE_DIR = ROOT / 'v6' / 'cache'
 
 # ── 当前活跃模型（一行切换） ──
 # 可选值: 'v5.5.0_分批建仓', 'v4.4.0_优化版', ...
-ACTIVE_MODEL = 'v5.5.0_分批建仓'
+ACTIVE_MODEL = 'v5.6.0_长线特征'
 
 # ── 8 个指数 ──
 INDICES = ['hs300', 'sz50', 'zz500', 'zz1000', 'cybz', 'sz_cz', 'sh_cz', 'zz_qz']
@@ -39,3 +39,6 @@ RETRAIN_INTERVAL = 5           # 每 N 天重训一次模型
 # ── Telegram 推送（可选） ──
 TELEGRAM_BOT_TOKEN = ''        # 留空则不推送
 TELEGRAM_CHAT_ID = ''          # 你的 Telegram 用户 ID
+
+# ── 微信推送（Server酱） ──
+WECHAT_SENDKEY = 'SCT387395T5i5IFiAuyoPPyOyQf5Nm7sOI'  # Server酱 SendKey

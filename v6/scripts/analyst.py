@@ -21,19 +21,28 @@ ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
 LLAMA_API = 'http://localhost:8089/v1/chat/completions'
 
 # ── Prompt 模板 ──
-SYSTEM_PROMPT = """你是一个量化策略诊断专家。你的任务是根据每日运行报告，给出简洁、可操作的分析。
+SYSTEM_PROMPT = """你是一个 A 股量化策略研究助手。系统每日输出 8 个宽基指数的模型评分 + HRP 组合优化权重，虚拟资金 100 万用于纸面交易研究。
 
-请按以下格式输出：
+你的任务是为策略迭代提供有价值的诊断和建议。
 
-📊 今日概况：用一句话总结（模型得分最高的指数、当前净值变化）
-⚠️ 异常检测：如果有异常（回撤过大、胜率异常、模型得分集中/分散），指出来
-💡 优化建议：一条具体的、可操作的建议
+背景知识：
+- 模型：LightGBM + LSTM-Ensemble，Walk-Forward OOS Sharpe 0.29，年化 4.33%，OOS 最大回撤 -64%
+- 策略：v5.5 分批建仓 — 高评分指数大仓位，低评分小仓位观察
+- 组合优化：HRP（分层风险平价），波动率目标 25%，单指数上限 40%
+- 这是研究阶段，不投真金白银
+
+请按以下格式输出（每部分 2-3 句）：
+
+📊 今日概况：评分最高的指数是什么、组合重仓了谁、净值变化方向
+⚠️ 风险提示：回撤是否恶化、评分是否过度集中或分散、换手是否偏高
+💡 改进建议：一条具体的、可执行的操作（如：调高风险厌恶/切换模型/调整特征周期/加止损规则）
+🧪 研究方向：基于今日表现，建议下一步可以验证什么假设
 
 要求：
-- 每部分不超过两句话
-- 不要输出 JSON
-- 不需要输出原始数据
-- 不要编造数据"""
+- 不要输出原始数据表格
+- 不要建议"停止使用模型"（这是研究系统，需要从失败中学习）
+- 建议要具体，可以涉及：风控参数、模型选择、特征周期、组合方法
+- 保持冷静分析的语气，像研究员而非客服"""
 
 
 def read_report(date_str: str = None) -> dict:
@@ -85,8 +94,8 @@ def format_prompt(report: dict) -> str:
     )
 
 
-def call_llm(prompt: str, max_tokens: int = 300) -> str:
-    """调用本地 llama.cpp API（兼容 OpenAI 格式）"""
+def call_llm(prompt: str, max_tokens: int = 500) -> str:
+    """调用本地 llama.cpp API（非流式，兼容 OpenAI 格式）"""
     resp = requests.post(LLAMA_API, json={
         'model': 'qwen3.5',
         'messages': [
@@ -94,8 +103,8 @@ def call_llm(prompt: str, max_tokens: int = 300) -> str:
             {'role': 'user', 'content': prompt},
         ],
         'max_tokens': max_tokens,
-        'temperature': 0.3,  # 低温度，更确定性的输出
-    }, timeout=60)
+        'temperature': 0.3,
+    }, timeout=120)
     
     if resp.status_code != 200:
         raise RuntimeError(f'API 返回 {resp.status_code}: {resp.text}')
@@ -103,7 +112,53 @@ def call_llm(prompt: str, max_tokens: int = 300) -> str:
     return resp.json()['choices'][0]['message']['content']
 
 
-def analyze(date_str: str = None, verbose: bool = True) -> dict:
+def call_llm_stream(prompt: str, max_tokens: int = 500):
+    """调用本地 llama.cpp API（流式，边生成边 yield token）
+    自行处理字节流避免 iter_lines 在 chunked 传输中切断 UTF-8 多字节字符。
+    """
+    resp = requests.post(LLAMA_API, json={
+        'model': 'qwen3.5',
+        'messages': [
+            {'role': 'system', 'content': SYSTEM_PROMPT},
+            {'role': 'user', 'content': prompt},
+        ],
+        'max_tokens': max_tokens,
+        'temperature': 0.3,
+        'stream': True,
+    }, stream=True, timeout=120)
+
+    if resp.status_code != 200:
+        raise RuntimeError(f'API 返回 {resp.status_code}: {resp.text}')
+
+    full_text = ''
+    buffer = b''
+    for chunk in resp.iter_content(chunk_size=1):
+        if not chunk:
+            continue
+        buffer += chunk
+        # 遇到换行就处理一行
+        if chunk == b'\n':
+            line = buffer.decode('utf-8', errors='replace').strip()
+            buffer = b''
+            if not line or not line.startswith('data: '):
+                continue
+            data_str = line[6:]
+            if data_str == '[DONE]':
+                break
+            try:
+                chunk_json = json.loads(data_str)
+                delta = chunk_json['choices'][0].get('delta', {})
+                content = delta.get('content', '')
+                if content:
+                    full_text += content
+                    yield content
+            except (json.JSONDecodeError, KeyError, IndexError):
+                continue
+
+    return full_text
+
+
+def analyze(date_str: str = None, verbose: bool = True, stream: bool = True) -> dict:
     """主入口：读取报告 → 调用 AI → 保存分析"""
     report = read_report(date_str)
     date = report.get('date', datetime.now().strftime('%Y-%m-%d'))
@@ -114,7 +169,15 @@ def analyze(date_str: str = None, verbose: bool = True) -> dict:
     prompt = format_prompt(report)
     
     try:
-        analysis = call_llm(prompt)
+        if stream and verbose:
+            # 流式输出：边生成边打印
+            analysis = ''
+            for token in call_llm_stream(prompt):
+                print(token, end='', flush=True)
+                analysis += token
+            print()  # 最后的换行
+        else:
+            analysis = call_llm(prompt)
     except Exception as e:
         result = {'date': date, 'error': str(e)}
         print(f'[analyst] ❌ AI 调用失败: {e}')
@@ -144,9 +207,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--date', type=str, default=None)
     parser.add_argument('--no-print', action='store_true', help='不打印分析结果')
+    parser.add_argument('--no-stream', action='store_true', help='禁用流式输出（等全部生成完再显示）')
     args = parser.parse_args()
     
-    result = analyze(args.date, verbose=not args.no_print)
+    result = analyze(args.date, verbose=not args.no_print, stream=not args.no_stream)
     if result.get('error'):
         print(f'错误: {result["error"]}')
         sys.exit(1)

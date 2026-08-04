@@ -1,14 +1,33 @@
-"""notifier.py — 推送模块。支持 Telegram，可扩展飞书/邮件"""
+"""notifier.py — 推送模块。微信(Server酱) + Telegram"""
 import json
 from pathlib import Path
 
 import requests
 
 try:
-    from v6.config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+    from v6.config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, WECHAT_SENDKEY
 except ImportError:
-    TELEGRAM_BOT_TOKEN = ''
-    TELEGRAM_CHAT_ID = ''
+    TELEGRAM_BOT_TOKEN = ''; TELEGRAM_CHAT_ID = ''; WECHAT_SENDKEY = ''
+
+
+def send_wechat(text: str) -> bool:
+    """Server酱 推送微信。"""
+    if not WECHAT_SENDKEY:
+        return False
+    url = f'https://sctapi.ftqq.com/{WECHAT_SENDKEY}.send'
+    try:
+        r = requests.post(url, json={'title': text.split('\n')[0], 'desp': text}, timeout=10)
+        return r.json().get('code') == 0
+    except Exception as e:
+        print(f'[notifier] 微信发送失败: {e}')
+        return False
+
+
+def send_text(text: str) -> bool:
+    """推送文本，优选微信 → 回退 Telegram"""
+    if send_wechat(text):
+        return True
+    return send_telegram(text)
 
 
 def send_telegram(text: str) -> bool:

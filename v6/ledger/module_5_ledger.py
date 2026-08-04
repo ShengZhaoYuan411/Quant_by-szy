@@ -47,11 +47,36 @@ class PaperLedger:
             self.positions = data['positions']  # {idx: shares}
             self.nav_history = data.get('nav_history', [1.0])
             self.dates = data.get('dates', [])
+            # 校验：如果状态看起来是空的但文件存在，可能是损坏的
+            if self._looks_broken():
+                print(f'  ⚠️  ledger_state.json 状态异常（{len(self.nav_history)} 条记录），尝试从报告恢复...')
+                restored = self.restore_from_reports(
+                    self.state_file.parent.parent / 'reports',
+                    state_file=self.state_file,
+                    nav_file=self.nav_file,
+                )
+                if restored:
+                    # 重新加载刚恢复的状态
+                    with open(self.state_file) as f:
+                        data = json.load(f)
+                    self.cash = data['cash']
+                    self.positions = data['positions']
+                    self.nav_history = data.get('nav_history', [1.0])
+                    self.dates = data.get('dates', [])
+                    print(f'  ✅ 从报告恢复成功: {len(self.nav_history)} 条 NAV 记录')
+                else:
+                    print(f'  ⚠️  无可用报告，从初始状态开始')
         else:
             self.cash = self.init_cash
             self.positions = {}
             self.nav_history = [1.0]
             self.dates = []
+
+    def _looks_broken(self):
+        """检查状态是否看起来被重置过（只有初始 1 条记录且无日期）"""
+        return (len(self.nav_history) <= 1
+                and len(self.dates) == 0
+                and not self.positions)
 
     def _save(self):
         data = {
@@ -61,8 +86,58 @@ class PaperLedger:
             'dates': self.dates,
             'last_updated': datetime.now().isoformat(),
         }
+        # 写前校验：至少要有 1 条 NAV 且 dates 不能比 nav 多
+        if len(self.nav_history) < 1:
+            print('  ⚠️  _save 跳过：nav_history 为空')
+            return
+        if len(self.dates) > len(self.nav_history):
+            print('  ⚠️  _save 跳过：dates 比 nav_history 长')
+            return
+        self.state_file.parent.mkdir(parents=True, exist_ok=True)
         with open(self.state_file, 'w') as f:
-            json.dump(data, f, indent=2)
+            json.dump(data, f, indent=2, default=str)
+
+    @classmethod
+    def restore_from_reports(cls, reports_dir, state_file=None, nav_file=None):
+        """
+        从每日报告重建账本状态。
+        按日期顺序回放所有报告，重建完整的 NAV 历史、现金和持仓。
+        返回 True 如果成功。
+        """
+        reports_dir = Path(reports_dir)
+        if not reports_dir.exists():
+            return False
+
+        report_files = sorted(reports_dir.glob('daily_*.json'))
+        if not report_files:
+            return False
+
+        # 用最新报告的完整状态重建
+        latest_report = json.loads(report_files[-1].read_text())
+        ledger_data = latest_report.get('ledger', {})
+
+        # 重建状态
+        state = {
+            'cash': ledger_data.get('cash', 1_000_000),
+            'positions': ledger_data.get('positions', {}),
+            'nav_history': ledger_data.get('nav_history', [1.0]),
+            'dates': ledger_data.get('dates', []),
+            'last_updated': datetime.now().isoformat(),
+        }
+
+        if state_file:
+            state_file = Path(state_file)
+            state_file.parent.mkdir(parents=True, exist_ok=True)
+            with open(state_file, 'w') as f:
+                json.dump(state, f, indent=2)
+
+        if nav_file and len(state['dates']) == len(state['nav_history']):
+            nav_file = Path(nav_file)
+            nav_file.parent.mkdir(parents=True, exist_ok=True)
+            df = pd.DataFrame({'date': state['dates'], 'nav': state['nav_history']})
+            df.to_csv(nav_file, index=False)
+
+        return True
 
     def _save_nav_csv(self):
         """另存一份 CSV 方便可视化"""
@@ -100,7 +175,7 @@ class PaperLedger:
             price = prices[idx]
             if price <= 0:
                 continue
-            shares = int(target_value / price / 100) * 100  # 按 100 股取整
+            shares = max(1, int(target_value / price))  # 1 股粒度（ETF/指数可1股交易）
             new_positions[idx] = shares
 
         # 计算调仓成本 + 更新现金
