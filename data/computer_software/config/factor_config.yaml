@@ -1,0 +1,104 @@
+# factor_config.yaml — 软件开发板块轮动策略因子配置
+# Version: 1.0 | Date: 2026-08-04 | 导师确认版
+
+universe:
+  sector: "计算机-软件开发"
+  n_stocks: 130
+  rebalance_freq: "monthly"
+  rebalance_day: "first_trading_day_of_month"
+  holding_period_days: 20
+
+data_processing:
+  winsorize:
+    method: "asymmetric"
+    lower_percentile: 0.01
+    upper_percentile: 0.05
+  standardize:
+    method: "cross_sectional_rank"
+  neutralize:
+    market_cap: true
+    industry: false
+  missing:
+    short_history_factors: "NaN"
+    other_factors: "forward_fill_1q"
+
+factors:
+  Q1_momentum_20d:
+    name: "20日动量"
+    calculation: "ret_20d = close_t / close_(t-20) - 1"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  Q2_reversal_20d:
+    name: "20日反转"
+    calculation: "ret_20d * (-1)"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  Q3_volatility_20d:
+    name: "20日波动率"
+    calculation: "std(daily_ret, window=20)"
+    transform: "np.log1p(vol) -> cross_sectional_rank"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  Q4_turnover_20d:
+    name: "20日换手率"
+    calculation: "mean(volume/shares_float, window=20)"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  Q5_volume_price_divergence:
+    name: "量价背离"
+    calculation: "rank(price_change_20d) - rank(vol_change_20d)"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  Q6_relative_strength:
+    name: "相对强弱"
+    calculation: "stock_ret_20d - sector_equal_weight_ret_20d"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  F1_cashflow_quality:
+    name: "现金流质量"
+    calculation: "TTM_operating_CF / TTM_net_profit"
+    clip: [-5, 5]
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  F2_sales_expense_ratio:
+    name: "销售费用率"
+    calculation: "sales_expense_TTM / revenue_TTM"
+    direction: "ascending"
+    window: ["2016-01-01", "2026-06-30"]
+  F3_contract_liability_growth:
+    name: "合同负债同比变化率"
+    calculation: "(contract_liab_Q - contract_liab_same_Q_lastyear) / abs(contract_liab_same_Q_lastyear)"
+    direction: "ascending"
+    window: ["2020-01-01", "2026-06-30"]
+    missing_policy: "NaN"
+  F4_rd_expense_ratio:
+    name: "研发费用率"
+    calculation: "RD_expense_TTM / revenue_TTM"
+    direction: "ascending"
+    window: ["2017-01-01", "2026-06-30"]
+    missing_policy: "NaN"
+
+auxiliary:
+  ai_relevance:
+    source: "data/computer_software/ai_labels.json"
+    groups: ["高", "中", "低"]
+    current_distribution: {高: 10, 中: 33, 低: 87}
+    subgroup_analysis:
+      method_1: "合并高+中(43只) vs 低(87只) 做两组IC对比"
+      method_2: "高AI组(10只)单独做IC检验, 不做5分位"
+
+backtest:
+  n_quantiles: 5
+  transaction_cost_one_way: 0.003
+  benchmark: "sector_equal_weight"
+  long_window: ["2016-01-01", "2026-06-30"]
+  short_window: ["2020-01-01", "2026-06-30"]
+
+regime_states:
+  status: "TBD_M3"
+  states: ["滞涨", "抗跌", "活跃", "中性"]
+  factor_mapping:
+    滞涨: ["Q2", "F1", "F3"]
+    抗跌: ["Q1", "F4"]
+    活跃: ["Q6", "Q4"]
+    中性: "all_weak"
