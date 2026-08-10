@@ -35,6 +35,7 @@ Quant/
 │   ├── AGENTS.md 入口见根目录   TASKS.md 任务追踪   CHANGELOG.md 版本记录
 │   ├── GIT_WORKFLOW.md  git 工作流规范   v7方法论重构方案.md 主线设计文档
 │   ├── 项目报告_20260804.md  v6 基线报告   README.md 老结构说明
+│   ├── ETF回测_20260810.md   ETF 操盘规则回测结论(个人实盘参考)
 │   └── 文档归档/          ← 全仓库 md 无损整合备份(勿手工编辑)
 ├── data/computer_software/  ← 路线C数据层与因子检验(当前工作区)
 │   ├── daily_*.parquet / members_*.csv / ai_labels.json / data_dictionary.json
@@ -63,6 +64,8 @@ python3 data/computer_software/factor_test.py
 python3 data/computer_software/quality_check.py
 python3 data/computer_software/explore.py
 python3 data/computer_software/finance_probe.py
+
+# ETF 操盘参考:回测结论见 指引计划/ETF回测_20260810.md(规则:588000 站上MA20买/跌破卖)
 
 # v6 基线:每日流水线 / 回填 / 敏感性测试(冻结系统,勿改代码)
 cd ~/Projects/Quant/v6 && python3 main.py            # 单次运行
