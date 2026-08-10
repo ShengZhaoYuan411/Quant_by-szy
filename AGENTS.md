@@ -66,6 +66,11 @@ python3 data/computer_software/explore.py
 python3 data/computer_software/finance_probe.py
 
 # ETF 操盘参考:回测结论见 指引计划/ETF回测_20260810.md(规则:588000 站上MA20买/跌破卖)
+# ETF SQLite 数据层(注意:python3.14 必须用 env -u 前缀,见第七节陷阱)
+env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/init_db.py           # 建库(幂等)
+env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/migrate_csv_to_db.py # 数据/*.csv → daily_bar
+env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/daily_pull_etf.py    # 4只ETF增量拉取
+env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/signal_check.py      # MA20信号 → etf_signal
 
 # v6 基线:每日流水线 / 回填 / 敏感性测试(冻结系统,勿改代码)
 cd ~/Projects/Quant/v6 && python3 main.py            # 单次运行
@@ -93,5 +98,6 @@ python3 scripts/sensitivity_test.py                  # 风控阈值敏感性
 
 - cron 与脚本路径必须是 `~/Projects/Quant`(曾有旧路径 `/home/shengzhaoyuan/Quant` 导致任务中断)。
 - Python 3.14 语法严格(曾有 f-string 转义引号报错);依赖装用户级 `~/.local/site-packages`。
+- **跑 python3.14 必须加 `env -u PYTHONPATH -u VIRTUAL_ENV` 前缀**,否则会误加载 Hermes 的 Python 3.11 numpy,报 `No module named 'numpy._core._multiarray_umath'`。
 - Rust 回填引擎需 pyo3 ≥ 0.29 才支持 Python 3.14,编译环境 Rust 1.97.1。
 - `.reasonix/`、`archive/`、`v6/cache/model_weights/`、`v6/logs/` 已 gitignore,勿强制 add。

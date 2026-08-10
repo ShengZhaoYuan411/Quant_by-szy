@@ -3,6 +3,27 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v7.1.0 — ETF 数据层升级为 SQLite(2026-08-10)
+
+> CSV 裸写 → SQLite 结构化存储,为实盘交易与信号提供可追溯的数据底座。
+
+- **feat(etf-db)**: 新增 `data/etf_strategy/` 四件套脚本
+  - `init_db.py` — 建库初始化,幂等;统一 `connect()` 入口,每次连接强制 4 条 PRAGMA(`journal_mode=WAL` / `synchronous=NORMAL` / `cache_size=-8000` 即 8MB / `foreign_keys=ON`)
+  - `migrate_csv_to_db.py` — `数据/*.csv` 8 个宽基指数导入 `daily_bar`,UPSERT 防重,自动校验行数
+  - `daily_pull_etf.py` — akshare 拉 4 只 ETF(588000/159915/518880/510300)日线 upsert,并写 `data_source` 批次留痕
+  - `signal_check.py` — SQL 窗口函数算 MA20,`close > MA20 → BUY` 否则 `WAIT`,写入 `etf_signal`
+- **feat(etf-db)**: 4 张表结构落地
+  - `daily_bar` (PK `ts_code+trade_date`) — 指数与 ETF 共表,`amount`/`adj_factor` 无数据时留 NULL 不填充
+  - `etf_signal` (PK `ts_code+trade_date`) — 另建 `idx_etf_signal_trade_date`,支撑「按日期查全部 ETF 信号」(EXPLAIN QUERY PLAN 已确认命中索引)
+  - `trade_record` — 实盘成交流水,`side` 带 `CHECK(side IN ('BUY','SELL'))` 约束
+  - `data_source` — 每次拉取的来源/参数/akshare 版本/时间/行数,可回溯「某天数据怎么来的」
+- **验收**: `init_db.py` 连跑两次幂等;迁移后 CSV 来源 43,702 行与 CSV 行数之和完全一致;叠加 ETF 11,568 行后 `daily_bar` 共 55,270 行;`etf_signal` 55,042 行(差额 = 12 标的 × 19 行不足 MA20 窗口,不填充);`PRAGMA integrity_check` = ok
+- **chore**: `.gitignore` 排除 `*.db` / `*.db-wal` / `*.db-shm` — 数据库为可完全重建的二进制产物,不进版本库
+- **接口备忘**: akshare 1.18.84 的 `fund_etf_hist_sina(symbol)` **只有 symbol 一个参数**,无 `period`/`start_date`,传旧参数会 TypeError;该源不提供复权因子
+- **ts_code 约定**: 指数沿用文件名别名(`hs300`/`cybz`/…),ETF 用新浪 symbol(`sh588000`/…);别名为过渡方案,后续可补真实代码映射后 UPDATE
+
+---
+
 ## ETF 操盘研究(2026-08-10)
 
 - **docs**: 新增 `指引计划/ETF回测_20260810.md` — 四标的(510300/159915/588000/518880)MA 规则回测(近3年,无前视,万1成本)
