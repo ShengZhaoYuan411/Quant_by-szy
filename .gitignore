@@ -24,6 +24,11 @@ v6/logs/
 # Rust 构建产物
 v6/engine/backfill_rs/target/
 
+# SQLite 数据库(二进制产物,可由 migrate_csv_to_db.py + daily_pull_etf.py 完全重建)
+*.db
+*.db-wal
+*.db-shm
+
 # 系统
 .DS_Store
 Thumbs.db
