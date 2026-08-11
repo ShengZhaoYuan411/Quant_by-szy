@@ -70,6 +70,53 @@
 
 ---
 
+## 二.8 ETF 交易辅助系统 v8(Rust + Web,2026-08-11 起)
+
+> 方向:把《ETF实盘流程方案.md》全套(6 步骤 + 3 道防线)用 Rust+Web 落成本地软件。
+> 决策:数据层=混合(akshare 拉数入 SQLite,Rust 直连只读)/ 前端=SSR / 范围=全套 / AI=NV NIM API。
+> 详见 `指引计划/v8设计方案.md`。scope 用 `v8`,CHANGELOG 独立区块。
+
+### M0:脚手架 ⏳ 进行中
+- [ ] Cargo crate `v8/` 初始化 + Cargo.toml 依赖
+- [ ] config.rs 读 etf_v8.toml + db.rs rusqlite 连接池读 etf.db
+- [ ] axum 起服务 + 暗色主题 base.html
+- [ ] migrations/001 建 watchlist/deep_research/position/guard_log 4 表
+
+### M1:信号 + 日报(核心闭环)
+- [ ] `strategy/ma20.rs` Rust 自算 MA20,核对 etf_signal
+- [ ] `routes/signal.rs` 信号面板(4 ETF 当日信号 + 偏离度)
+- [ ] `routes/dashboard.rs` 日报视图(监控池表现 + 持仓跟踪)
+- [ ] `main.rs --daily-report` CLI(cron 可调)
+
+### M2:监控池 + 持仓 + 成交录入
+- [ ] `routes/watchlist.rs` 列表 + 增删 + 状态流转
+- [ ] `routes/trade.rs` 成交录入 → trade_record + position
+- [ ] 持仓跟踪(成本/浮盈/距止损/距目标/持有天数)
+
+### M3:深度调研(NVIDIA NIM AI)
+- [ ] `ai/client.rs` NV NIM 调用 + key 缺失降级
+- [ ] `ai/prompts.rs` 三 agent(估值/资金/技术)prompt
+- [ ] `routes/research.rs` 3 agent 并发 → 共识矩阵渲染
+- [ ] deep_research 表记录
+
+### M4:三关防线 + 止损施压
+- [ ] `routes/guard.rs` 冷却期/反向举证/规则检查
+- [ ] `strategy/guard_rules.rs` 止损/止盈/加仓规则
+- [ ] guard_log 记录 + 日报标红
+
+### M5:周监控池扫描 cron 集成
+- [ ] `main.rs --scan-watchlist` CLI(多 agent 跑板块)
+- [ ] cron 挂周日 22:00
+
+### 待对齐(多轮沟通)
+- [ ] NV NIM 具体模型选型(llama-3.3-70b / qwen / 其他)
+- [ ] 监控池"4 路板块"具体指哪些板块
+- [ ] 日报推送方式:cron 推送 / 仅 Web 查看
+- [ ] 第一单标的:159928(方案建议) vs 588000(记忆主攻)
+- [ ] 止盈策略目标价动态确定方法
+
+---
+
 ## 三、备选路线(冻结为参考,不占主线资源)
 
 

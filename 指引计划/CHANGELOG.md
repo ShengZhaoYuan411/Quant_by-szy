@@ -3,6 +3,23 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.0.0 — ETF 交易辅助系统正式启动(2026-08-11)
+
+> 把《ETF实盘流程方案.md》6 步骤 + 3 道防线,用 Rust + Web 落成本地单用户交易辅助软件。
+> 独立于路线 C 量化研究线(v7.x),CHANGELOG 独立 v8 区块。
+
+- **docs(v8)**: 新增 `指引计划/v8设计方案.md` — 完整架构设计
+  - 技术栈:Rust 1.97.1 + axum 0.8 + askama 0.16(SSR) + rusqlite(bundled) + reqwest(NV NIM)
+  - 数据层混合架构:akshare(Python/cron)拉数入 etf.db,Rust 直连 SQLite 只读
+  - AI 改用 NVIDIA NIM API(OpenAI 兼容,替代原方案本地 llama-server),key 走环境变量
+  - 6 步骤 + 3 道防线逐条映射到 routes/strategy/ai 模块
+  - 新增 4 张表(watchlist/deep_research/position/guard_log),不污染既有 4 表
+  - 分 5 个里程碑交付(M0 脚手架 → M5 周扫描 cron)
+- **决策记录**:数据层=混合 / 前端=SSR / 范围=全套 / 编号=v8 / AI=NV NIM 做深度调研主力
+- 待对齐颗粒度见设计文档第九节(NV 模型选型/监控池板块/推送方式/首单标的/止盈目标)
+
+---
+
 ## v7.1.0 — ETF 数据层升级为 SQLite(2026-08-10)
 
 > CSV 裸写 → SQLite 结构化存储,为实盘交易与信号提供可追溯的数据底座。
