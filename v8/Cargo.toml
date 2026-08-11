@@ -1,0 +1,37 @@
+[package]
+name = "etf_v8"
+version = "0.1.0"
+edition = "2021"
+description = "ETF 交易辅助系统 v8 — Rust + Web"
+
+[[bin]]
+name = "etf-v8"
+path = "src/main.rs"
+
+[dependencies]
+# Web 框架
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# 模板(编译期)
+askama = "0.14"
+
+# 数据库(自带 SQLite 编译,免系统 sqlite-devel)
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# HTTP 客户端(NVIDIA NIM API)
+reqwest = { version = "0.12", features = ["json"] }
+
+# 序列化
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 配置
+toml = "0.8"
+
+# 时间
+chrono = { version = "0.4", features = ["serde"] }

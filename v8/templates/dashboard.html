@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}ETF 日报 — v8{% endblock %}
+{% block content %}
+<h1>📊 ETF 日报 {{ today }}</h1>
+
+<h2>数据库概览</h2>
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>表名</th><th>行数</th></tr>
+        </thead>
+        <tbody>
+            {% for (table, count) in table_counts %}
+            <tr>
+                <td>{{ table }}</td>
+                <td>{{ count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2>最新信号(4 标的)</h2>
+<div class="card">
+    {% if signals.is_empty() %}
+    <p>暂无信号数据,请先运行 <code>signal_check.py</code>。</p>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>代码</th><th>日期</th><th>收盘</th><th>MA20</th><th>偏离</th><th>信号</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in signals %}
+            <tr>
+                <td>{{ s.ts_code }}</td>
+                <td>{{ s.trade_date }}</td>
+                <td>{{ s.close }}</td>
+                <td>{{ s.ma20 }}</td>
+                <td>{{ s.deviation }}</td>
+                <td class="sig-{{ s.signal }}">{{ s.signal }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+<h2>系统状态</h2>
+<div class="card">
+    <p>🟢 数据库:已连接</p>
+    <p>{% if ai_enabled %}🟢{% else %}🔴{% endif %} NVIDIA NIM AI:{% if ai_enabled %}已配置(模型 {{ ai_model }}){% else %}未配置(NVIDIA_API_KEY 缺失,AI 功能降级){% endif %}</p>
+</div>
+{% endblock %}
