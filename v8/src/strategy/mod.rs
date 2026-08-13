@@ -166,3 +166,106 @@ pub fn recent_signals(conn: &Connection, ts_code: &str, days: usize) -> Result<V
     out.truncate(days);
     Ok(out)
 }
+
+// ── SVG 图表数据(服务端内联 SVG, 零前端依赖) ──
+
+/// 供 askama 模板渲染内联 SVG 折线图的预处理数据。
+/// 坐标已按 viewBox 缩放, 模板只做字符串拼接。
+#[derive(Debug, Clone)]
+pub struct ChartData {
+    pub close_points: String, // "x,y x,y ..."
+    pub ma20_points: String,
+    pub y_ticks: Vec<YTick>,
+    pub x_labels: Vec<XLabel>,
+}
+
+#[derive(Debug, Clone)]
+pub struct YTick {
+    pub y: f64,
+    pub label_y: f64, // 文本基线 y(比线低 3px, 预存避免模板算术)
+    pub label: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct XLabel {
+    pub x: f64,
+    pub label: String, // "MM-DD"
+}
+
+const CHART_W: f64 = 600.0;
+const CHART_H: f64 = 200.0;
+const CHART_PAD_L: f64 = 8.0;
+const CHART_PAD_R: f64 = 8.0;
+const CHART_PAD_T: f64 = 14.0;
+const CHART_PAD_B: f64 = 28.0;
+
+/// 取近 days 日的 close+MA20 序列, 转成 SVG 坐标。
+/// 返回 None 表示数据不足(少于 2 日)。
+pub fn chart_svg_data(conn: &Connection, ts_code: &str, days: usize) -> Result<Option<ChartData>, String> {
+    let sigs = recent_signals(conn, ts_code, days)?; // 最新在前
+    if sigs.len() < 2 {
+        return Ok(None);
+    }
+    let pts: Vec<&MaSignal> = sigs.iter().rev().collect(); // 正序
+
+    // 全序列 min/max(close 与 ma20 合并考虑), 留 4% 上下余量
+    let mut min_v = f64::MAX;
+    let mut max_v = f64::MIN;
+    for p in &pts {
+        min_v = min_v.min(p.close).min(p.ma20);
+        max_v = max_v.max(p.close).max(p.ma20);
+    }
+    let span = (max_v - min_v).max(1e-9);
+    let pad = span * 0.04;
+    min_v -= pad;
+    max_v += pad;
+
+    let plot_w = CHART_W - CHART_PAD_L - CHART_PAD_R;
+    let plot_h = CHART_H - CHART_PAD_T - CHART_PAD_B;
+    let n = pts.len();
+
+    let scale = |v: f64, i: usize| -> (f64, f64) {
+        let x = CHART_PAD_L + plot_w * i as f64 / (n - 1) as f64;
+        let y = CHART_PAD_T + plot_h * (max_v - v) / (max_v - min_v);
+        (x, y)
+    };
+
+    let mut close_pts = Vec::with_capacity(n);
+    let mut ma20_pts = Vec::with_capacity(n);
+    for (i, p) in pts.iter().enumerate() {
+        let (x, yc) = scale(p.close, i);
+        let (_, ym) = scale(p.ma20, i);
+        close_pts.push(format!("{x:.1},{yc:.1}"));
+        ma20_pts.push(format!("{x:.1},{ym:.1}"));
+    }
+
+    // y 轴 4 个刻度(从上到下)
+    let mut y_ticks = Vec::new();
+    for k in 0..4 {
+        let v = max_v - span_total(max_v, min_v) * k as f64 / 3.0;
+        let (_, y) = scale(v, 0);
+        y_ticks.push(YTick { y, label_y: y + 3.0, label: format!("{v:.3}") });
+    }
+
+    // x 轴首/中/尾 3 个日期标签
+    let label_idx = [0usize, n / 2, n - 1];
+    let mut x_labels = Vec::new();
+    for &i in &label_idx {
+        let (x, _) = scale(0.0, i);
+        let date = &pts[i].trade_date;
+        let short = if date.len() >= 10 { &date[5..10] } else { date };
+        x_labels.push(XLabel { x, label: short.to_string() });
+    }
+
+    Ok(Some(ChartData {
+        close_points: close_pts.join(" "),
+        ma20_points: ma20_pts.join(" "),
+        y_ticks,
+        x_labels,
+    }))
+}
+
+/// 注意: y 轴刻度用的 total span 应包含 padding, 与 scale 的 min/max 一致
+fn span_total(max_v: f64, min_v: f64) -> f64 {
+    max_v - min_v
+}

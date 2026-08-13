@@ -1,59 +1,80 @@
 {% extends "base.html" %}
-{% block title %}MA20 信号 — v8{% endblock %}
+{% block title %}信号 · ETF v8{% endblock %}
+{% block nav_signal %}active{% endblock %}
+{% block header_meta %}
+    {% if verify_ok %}
+    <span class="badge badge-ok">✓ 核对一致</span>
+    {% else %}
+    <span class="badge badge-warn">⚠ 核对不一致 {{ verify_mismatches }} 处</span>
+    {% endif %}
+{% endblock %}
+
 {% block content %}
-<h1>🎯 MA20 信号面板</h1>
-<p>更新于 {{ today }}</p>
+<h1 class="page-title">MA20 信号面板</h1>
+<div class="page-sub">规则:收盘站上 MA20 = BUY(持有/买入),跌破 = WAIT(空仓/观望) · 无前视,只用当日及之前 19 天 · 数据日期 {{ signals[0].trade_date }} · 刷新 {{ today }}</div>
 
-<div class="card">
-  {% if verify_ok %}
-  <p>✅ Rust 自算与 etf_signal 表完全一致(0 处不一致)</p>
-  {% else %}
-  <p>⚠️ Rust 自算与 etf_signal 表有 {{ verify_mismatches }} 处不一致,见日志</p>
-  {% endif %}
-</div>
-
+<div class="grid grid-2">
 {% for s in signals %}
-<h2>{{ s.ts_code }} — 最新 {{ s.trade_date }}</h2>
 <div class="card">
-  <table>
-    <thead>
-      <tr><th>收盘</th><th>MA20</th><th>偏离</th><th>信号</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>{{ s.close }}</td>
-        <td>{{ s.ma20 }}</td>
-        <td>{{ s.deviation }}</td>
-        <td class="sig-{{ s.signal }}">{{ s.signal }}</td>
-      </tr>
-    </tbody>
-  </table>
+    <div class="sig-card-head">
+        <div>
+            <div class="sig-card-name">{{ s.name }} <span class="sig-card-code">{{ s.ts_code }}</span></div>
+            {% if let Some(from) = s.change_from %}
+                {% if let Some(to) = s.change_to %}
+                <span class="change-tag hot">⚡ {{ from }} → {{ to }}</span>
+                {% endif %}
+            {% endif %}
+        </div>
+        <span class="sig sig-{{ s.signal }}">{{ s.signal }}</span>
+    </div>
 
-  {% if !s.recent.is_empty() %}
-  <h3 style="margin-top:16px;font-size:0.95em;color:#999;">近 {{ s.recent.len() }} 日走势</h3>
-  <table>
-    <thead>
-      <tr><th>日期</th><th>收盘</th><th>MA20</th><th>信号</th></tr>
-    </thead>
-    <tbody>
-      {% for d in s.recent %}
-      <tr>
-        <td>{{ d.date }}</td>
-        <td>{{ d.close }}</td>
-        <td>{{ d.ma20 }}</td>
-        <td class="sig-{{ d.signal }}">{{ d.signal }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+    <div class="sig-stats">
+        <div class="sig-stat">
+            <div class="label">收盘</div>
+            <div class="value">{{ s.close }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">MA20</div>
+            <div class="value">{{ s.ma20 }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">偏离</div>
+            <div class="value {% if s.deviation_pos %}pos{% else %}neg{% endif %}">{{ s.deviation }}</div>
+        </div>
+    </div>
+
+    {% if let Some(c) = s.chart %}
+    <div class="chart-box">
+        <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+            {% for t in c.y_ticks %}
+            <line x1="8" y1="{{ t.y }}" x2="592" y2="{{ t.y }}" stroke="#26303c" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="596" y="{{ t.label_y }}" font-size="9" fill="#5c6875" text-anchor="end" font-family="monospace">{{ t.label }}</text>
+            {% endfor %}
+            {% for l in c.x_labels %}
+            <text x="{{ l.x }}" y="196" font-size="10" fill="#5c6875" text-anchor="middle" font-family="monospace">{{ l.label }}</text>
+            {% endfor %}
+            <polyline points="{{ c.ma20_points }}" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="5 3"><title>MA20 均线</title></polyline>
+            <polyline points="{{ c.close_points }}" fill="none" stroke="#38bdf8" stroke-width="1.8"><title>收盘价(近 60 日)</title></polyline>
+        </svg>
+        <div class="chart-legend">
+            <span><span class="sw" style="background:#38bdf8"></span>收盘价</span>
+            <span><span class="sw" style="background:#d29922"></span>MA20</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <table>
+        <tr><th>日期</th><th>收盘</th><th>MA20</th><th>信号</th></tr>
+        {% for r in s.recent %}
+        <tr>
+            <td class="num">{{ r.date }}</td>
+            <td class="num">{{ r.close }}</td>
+            <td class="num">{{ r.ma20 }}</td>
+            <td><span class="sig sig-{{ r.signal }}">{{ r.signal }}</span></td>
+        </tr>
+        {% endfor %}
+    </table>
 </div>
 {% endfor %}
-
-{% if signals.is_empty() %}
-<div class="card">
-  <p>暂无信号数据。请先运行:</p>
-  <pre>env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/signal_check.py</pre>
 </div>
-{% endif %}
 {% endblock %}

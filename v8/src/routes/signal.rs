@@ -1,9 +1,12 @@
-// 信号面板路由:4 标的 MA20 信号 + 近 5 日走势 + Rust/DB 核对
+// 信号面板路由:4 标的 MA20 信号 + 日线曲线(SVG) + 近 5 日走势 + Rust/DB 核对
 
 use axum::response::Html;
 use askama::Template;
 use crate::AppState;
 use crate::strategy;
+
+/// 曲线显示窗口(交易日)
+const CHART_DAYS: usize = 60;
 
 #[derive(Template)]
 #[template(path = "signal.html")]
@@ -19,11 +22,17 @@ mod signal_view {
 
     pub struct SignalCard {
         pub ts_code: String,
+        pub name: String,
         pub trade_date: String,
         pub close: String,
         pub ma20: String,
         pub deviation: String,
+        pub deviation_pos: bool, // true = 站上(红/正), false = 之下
         pub signal: String,
+        /// 信号变化:前一日信号 → 当日信号(None = 无变化)
+        pub change_from: Option<String>,
+        pub change_to: Option<String>,
+        pub chart: Option<strategy::ChartData>,
         pub recent: Vec<RecentDay>,
     }
 
@@ -34,14 +43,30 @@ mod signal_view {
         pub signal: String,
     }
 
-    pub fn from(sig: &strategy::MaSignal, recent: &[strategy::MaSignal]) -> SignalCard {
+    pub fn from(
+        sig: &strategy::MaSignal,
+        recent: &[strategy::MaSignal],
+        chart: Option<strategy::ChartData>,
+    ) -> SignalCard {
+        // recent 最新在前: [0] = 当日, [1] = 前一日
+        let (change_from, change_to) = if recent.len() >= 2 && recent[0].signal != recent[1].signal {
+            (Some(recent[1].signal.clone()), Some(recent[0].signal.clone()))
+        } else {
+            (None, None)
+        };
+
         SignalCard {
             ts_code: sig.ts_code.clone(),
+            name: strategy::symbol_name(&sig.ts_code).to_string(),
             trade_date: sig.trade_date.clone(),
             close: format!("{:.3}", sig.close),
             ma20: format!("{:.3}", sig.ma20),
             deviation: format!("{:+.2}%", sig.deviation_pct),
+            deviation_pos: sig.deviation_pct >= 0.0,
             signal: sig.signal.clone(),
+            change_from,
+            change_to,
+            chart,
             recent: recent
                 .iter()
                 .map(|r| RecentDay {
@@ -65,7 +90,8 @@ pub async fn signal_page(state: axum::extract::State<AppState>) -> Html<String> 
     for sym in strategy::WATCH_SYMBOLS {
         if let Ok(Some(latest)) = strategy::latest_signal_for(&conn, &sym) {
             let recent = strategy::recent_signals(&conn, &sym, 5).unwrap_or_default();
-            cards.push(signal_view::from(&latest, &recent));
+            let chart = strategy::chart_svg_data(&conn, &sym, CHART_DAYS).ok().flatten();
+            cards.push(signal_view::from(&latest, &recent, chart));
         }
     }
 

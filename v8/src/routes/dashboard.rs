@@ -1,5 +1,5 @@
-// 首页路由:日报视图(数据库概览 + 最新信号 + AI 状态)
-// M1: 信号改用 strategy 模块(Rust 自算),保持与信号面板一致
+// 首页路由:日报视图(今日信号总览 + 588000 主攻区 + 数据状态)
+// 信号由 strategy 模块 Rust 自算, 与信号面板同源
 
 use askama::Template;
 use axum::response::Html;
@@ -17,10 +17,12 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
                 .iter()
                 .map(|s| crate::templates::SignalView {
                     ts_code: s.ts_code.clone(),
+                    name: strategy::symbol_name(&s.ts_code).to_string(),
                     trade_date: s.trade_date.clone(),
                     close: format!("{:.3}", s.close),
                     ma20: format!("{:.3}", s.ma20),
                     deviation: format!("{:+.2}%", s.deviation_pct),
+                    deviation_pos: s.deviation_pct >= 0.0,
                     signal: s.signal.clone(),
                 })
                 .collect(),
@@ -29,12 +31,24 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         Err(_) => Vec::new(),
     };
 
+    // 主攻标的 588000 的 60 日曲线
+    let focus_chart = match state.db.conn.lock() {
+        Ok(conn) => strategy::chart_svg_data(&conn, "sh588000", 60).ok().flatten(),
+        Err(_) => None,
+    };
+
+    let data_date = signals
+        .iter()
+        .map(|s| s.trade_date.clone())
+        .next()
+        .unwrap_or_else(|| "—".to_string());
+
     let tmpl = DashboardTemplate {
         today: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
+        data_date,
         table_counts,
         signals,
-        ai_enabled: state.config.ai_api_key().is_some(),
-        ai_model: state.config.ai.model.clone(),
+        focus_chart,
     };
     Html(tmpl.render().unwrap_or_else(|e| format!("模板渲染失败: {e}")))
 }

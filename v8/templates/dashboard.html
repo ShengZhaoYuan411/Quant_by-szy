@@ -1,45 +1,30 @@
 {% extends "base.html" %}
-{% block title %}ETF 日报 — v8{% endblock %}
+{% block title %}日报 · ETF v8{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">数据 {{ data_date }}</span>{% endblock %}
+
 {% block content %}
-<h1>📊 ETF 日报 {{ today }}</h1>
+<h1 class="page-title">📊 日报</h1>
+<div class="page-sub">{{ today }} · 主攻 588000 科创50ETF,MA20 单规则</div>
 
-<h2>数据库概览</h2>
 <div class="card">
-    <table>
-        <thead>
-            <tr><th>表名</th><th>行数</th></tr>
-        </thead>
-        <tbody>
-            {% for (table, count) in table_counts %}
-            <tr>
-                <td>{{ table }}</td>
-                <td>{{ count }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<h2>最新信号(4 标的)</h2>
-<div class="card">
+    <h2>今日信号总览</h2>
     {% if signals.is_empty() %}
-    <p>暂无信号数据,请先运行 <code>signal_check.py</code>。</p>
+    <p style="color:var(--text-dim)">暂无信号数据,请先运行 data/etf_strategy/signal_check.py。</p>
     {% else %}
     <table>
         <thead>
-            <tr>
-                <th>代码</th><th>日期</th><th>收盘</th><th>MA20</th><th>偏离</th><th>信号</th>
-            </tr>
+            <tr><th>标的</th><th>代码</th><th>收盘</th><th>MA20</th><th>偏离</th><th>信号</th></tr>
         </thead>
         <tbody>
             {% for s in signals %}
             <tr>
-                <td>{{ s.ts_code }}</td>
-                <td>{{ s.trade_date }}</td>
-                <td>{{ s.close }}</td>
-                <td>{{ s.ma20 }}</td>
-                <td>{{ s.deviation }}</td>
-                <td class="sig-{{ s.signal }}">{{ s.signal }}</td>
+                <td>{{ s.name }}</td>
+                <td class="num" style="color:var(--text-faint)">{{ s.ts_code }}</td>
+                <td class="num">{{ s.close }}</td>
+                <td class="num">{{ s.ma20 }}</td>
+                <td class="num {% if s.deviation_pos %}pos{% else %}neg{% endif %}">{{ s.deviation }}</td>
+                <td><span class="sig sig-{{ s.signal }}">{{ s.signal }}</span></td>
             </tr>
             {% endfor %}
         </tbody>
@@ -47,9 +32,35 @@
     {% endif %}
 </div>
 
-<h2>系统状态</h2>
+{% if let Some(c) = focus_chart %}
 <div class="card">
-    <p>🟢 数据库:已连接</p>
-    <p>{% if ai_enabled %}🟢{% else %}🔴{% endif %} NVIDIA NIM AI:{% if ai_enabled %}已配置(模型 {{ ai_model }}){% else %}未配置(NVIDIA_API_KEY 缺失,AI 功能降级){% endif %}</p>
+    <h2>🎯 主攻 588000 科创50ETF · 近 60 日</h2>
+    <div class="chart-box">
+        <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+            {% for t in c.y_ticks %}
+            <line x1="8" y1="{{ t.y }}" x2="592" y2="{{ t.y }}" stroke="#26303c" stroke-width="1" stroke-dasharray="3 4"/>
+            <text x="596" y="{{ t.label_y }}" font-size="9" fill="#5c6875" text-anchor="end" font-family="monospace">{{ t.label }}</text>
+            {% endfor %}
+            {% for l in c.x_labels %}
+            <text x="{{ l.x }}" y="196" font-size="10" fill="#5c6875" text-anchor="middle" font-family="monospace">{{ l.label }}</text>
+            {% endfor %}
+            <polyline points="{{ c.ma20_points }}" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="5 3"><title>MA20 均线</title></polyline>
+            <polyline points="{{ c.close_points }}" fill="none" stroke="#38bdf8" stroke-width="1.8"><title>收盘价(近 60 日)</title></polyline>
+        </svg>
+        <div class="chart-legend">
+            <span><span class="sw" style="background:#38bdf8"></span>收盘价</span>
+            <span><span class="sw" style="background:#d29922"></span>MA20</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>数据状态</h2>
+    <div class="kv">
+        {% for (table, count) in table_counts %}
+        <span>{{ table }} <b>{{ count }}</b></span>
+        {% endfor %}
+    </div>
 </div>
 {% endblock %}
