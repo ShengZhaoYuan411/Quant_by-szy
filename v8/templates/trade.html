@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}成交 · ETF v8{% endblock %}
+{% block content %}
+<h1 class="page-title">💰 成交录入 + 持仓跟踪</h1>
+<div class="page-sub">手工录入券商实际成交, 系统维护加权成本与参考线(止损/止盈仅作辅助提示, 不自动执行)</div>
+
+{% if let Some(ok) = ok_msg %}
+<div class="card" style="border-color:var(--green)"><span style="color:var(--green)">✅ {{ ok }}</span></div>
+{% endif %}
+{% if let Some(err) = err_msg %}
+<div class="card" style="border-color:var(--red)"><span style="color:var(--red)">❌ {{ err }}</span></div>
+{% endif %}
+
+<div class="grid grid-2">
+    {# ── 左列: 持仓跟踪 ── #}
+    <div>
+    {% if let Some(p) = position %}
+    <div class="card">
+        <h2>📦 持仓 · {{ p.name }} <span class="sig-card-code">{{ p.ts_code }}</span>
+            <span class="sig {% if p.status == "OPEN" %}sig-BUY{% else %}sig-WAIT{% endif %}" style="margin-left:8px">{{ p.status }}</span>
+        </h2>
+        <div class="sig-stats" style="grid-template-columns:repeat(2,1fr)">
+            <div class="sig-stat">
+                <div class="label">成本(加权)</div>
+                <div class="value">{{ "{:.3}"|format(p.buy_price) }}</div>
+            </div>
+            <div class="sig-stat">
+                <div class="label">现价 {{ p.latest_date }}</div>
+                <div class="value">{{ "{:.3}"|format(p.latest_close) }}</div>
+            </div>
+            <div class="sig-stat">
+                <div class="label">浮盈</div>
+                <div class="value {% if p.pnl >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(p.pnl) }} ({{ "{:+.2}"|format(p.pnl_pct) }}%)</div>
+            </div>
+            <div class="sig-stat">
+                <div class="label">买入日 / 持有</div>
+                <div class="value">{{ p.buy_date }} · {{ p.hold_days }} 天</div>
+            </div>
+        </div>
+        <table>
+            <tr><th>参考线</th><th>价位</th><th>当前距离</th></tr>
+            <tr>
+                <td>🛑 止损参考</td>
+                <td class="num">{{ "{:.3}"|format(p.stop_loss) }}</td>
+                <td class="num {% if p.dist_stop_pct >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(p.dist_stop_pct) }}%</td>
+            </tr>
+            <tr>
+                <td>🎯 止盈参考</td>
+                <td class="num">{{ "{:.3}"|format(p.target) }}</td>
+                <td class="num {% if p.dist_target_pct >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(p.dist_target_pct) }}%</td>
+            </tr>
+            <tr>
+                <td>持仓市值</td>
+                <td class="num">{{ "{:.2}"|format(p.market_value) }} 元</td>
+                <td class="num">{{ p.buy_qty }} 份</td>
+            </tr>
+        </table>
+    </div>
+    {% else %}
+    <div class="card">
+        <h2>📦 当前空仓</h2>
+        <p style="color:var(--text-dim)">预算资金 <b class="num">{{ "{:.0}"|format(initial_cash) }}</b> 元 · 等待 MA20 信号, 买入后在券商 App 下单并回来录入。</p>
+    </div>
+    {% endif %}
+    </div>
+
+    {# ── 右列: 录入表单 ── #}
+    <div class="card">
+        <h2>✍️ 录入成交</h2>
+        <form method="post" action="/trade" style="display:grid;gap:10px">
+            <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">标的
+                <select name="ts_code" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    <option value="sh588000">sh588000 科创50ETF(主攻)</option>
+                    <option value="sz159915">sz159915 创业板ETF</option>
+                    <option value="sh518880">sh518880 黄金ETF</option>
+                    <option value="sh510300">sh510300 沪深300ETF</option>
+                </select>
+            </label>
+            <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">方向
+                <select name="side" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    <option value="BUY">BUY 买入</option>
+                    <option value="SELL">SELL 卖出</option>
+                </select>
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">日期
+                    <input name="trade_date" type="date" value="{{ today }}" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                </label>
+                <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">成交价
+                    <input name="price" type="text" placeholder="如 1.833" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                </label>
+                <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">份额
+                    <input name="qty" type="text" placeholder="如 500" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                </label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+                <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">手续费(元)
+                    <input name="fee" type="text" value="0.1" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                </label>
+                <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">备注(买入理由, 供日后复盘)
+                    <input name="note" type="text" placeholder="如: 08-12 收盘站上 MA20 触发买入" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                </label>
+            </div>
+            <button type="submit" style="background:var(--accent);color:#0d1117;border:none;border-radius:8px;padding:10px;font-weight:700;font-size:14px;cursor:pointer">记录成交</button>
+        </form>
+    </div>
+</div>
+
+{# ── 成交历史 ── #}
+<div class="card">
+    <h2>📜 最近成交</h2>
+    {% if trades.is_empty() %}
+    <p style="color:var(--text-dim)">暂无记录。</p>
+    {% else %}
+    <table>
+        <thead><tr><th>日期</th><th>标的</th><th>方向</th><th>价格</th><th>份额</th><th>手续费</th><th>备注</th></tr></thead>
+        <tbody>
+        {% for t in trades %}
+        <tr>
+            <td class="num">{{ t.trade_date }}</td>
+            <td class="num">{{ t.ts_code }}</td>
+            <td><span class="sig {% if t.side == "BUY" %}sig-BUY{% else %}sig-WAIT{% endif %}">{{ t.side }}</span></td>
+            <td class="num">{{ "{:.3}"|format(t.price) }}</td>
+            <td class="num">{{ t.qty }}</td>
+            <td class="num">{{ t.fee }}</td>
+            <td style="color:var(--text-dim);white-space:normal">{{ t.note }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

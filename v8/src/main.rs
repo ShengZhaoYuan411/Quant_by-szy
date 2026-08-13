@@ -6,6 +6,7 @@
 mod cli;
 mod config;
 mod db;
+mod ledger;
 mod routes;
 mod strategy;
 mod templates;
@@ -89,6 +90,7 @@ async fn main() {
     let app = axum::Router::new()
         .route("/", get(routes::dashboard::dashboard))
         .route("/signal", get(routes::signal::signal_page))
+        .route("/trade", get(routes::trade::trade_page).post(routes::trade::trade_post))
         .with_state(state);
 
     let addr = format!("{}:{}", cfg.server.host, cfg.server.port);

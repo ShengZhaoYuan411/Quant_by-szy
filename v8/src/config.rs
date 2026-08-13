@@ -9,6 +9,7 @@ pub struct Config {
     pub server: ServerConfig,
     pub database: DatabaseConfig,
     pub ai: AiConfig,
+    pub trade: TradeConfig,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -30,6 +31,16 @@ pub struct AiConfig {
     pub temperature: f32,
     pub max_tokens: u32,
     pub timeout_secs: u64,
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct TradeConfig {
+    /// 止损参考线百分比(负值, 如 -10.0)
+    pub stop_loss_pct: f64,
+    /// 止盈参考线百分比(正值, 如 17.0)
+    pub take_profit_pct: f64,
+    /// 实盘预算
+    pub initial_cash: f64,
 }
 
 impl Config {

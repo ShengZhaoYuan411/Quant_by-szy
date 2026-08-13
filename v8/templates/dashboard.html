@@ -32,6 +32,30 @@
     {% endif %}
 </div>
 
+{% if let Some(p) = position %}
+<div class="card" style="border-color:#3fb95066">
+    <h2>📦 持仓跟踪 · {{ p.name }} <span class="sig sig-BUY" style="margin-left:8px">{{ p.status }}</span></h2>
+    <div class="sig-stats" style="grid-template-columns:repeat(4,1fr)">
+        <div class="sig-stat">
+            <div class="label">成本 / 现价</div>
+            <div class="value">{{ "{:.3}"|format(p.buy_price) }} → {{ "{:.3}"|format(p.latest_close) }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">浮盈</div>
+            <div class="value {% if p.pnl >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(p.pnl) }} ({{ "{:+.2}"|format(p.pnl_pct) }}%)</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">距止损 {{ "{:.3}"|format(p.stop_loss) }}</div>
+            <div class="value {% if p.dist_stop_pct >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(p.dist_stop_pct) }}%</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">持有</div>
+            <div class="value">{{ p.hold_days }} 天</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {% if let Some(c) = focus_chart %}
 <div class="card">
     <h2>🎯 主攻 588000 科创50ETF · 近 60 日</h2>

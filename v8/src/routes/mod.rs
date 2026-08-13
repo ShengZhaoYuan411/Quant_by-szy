@@ -2,3 +2,4 @@
 
 pub mod dashboard;
 pub mod signal;
+pub mod trade;

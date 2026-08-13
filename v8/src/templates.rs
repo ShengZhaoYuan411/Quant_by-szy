@@ -10,6 +10,7 @@ pub struct DashboardTemplate {
     pub table_counts: Vec<(String, i64)>,
     pub signals: Vec<SignalView>,
     pub focus_chart: Option<crate::strategy::ChartData>,
+    pub position: Option<crate::ledger::PositionView>,
 }
 
 #[derive(Debug, Clone)]

@@ -18,3 +18,9 @@ api_key_env = "NVIDIA_API_KEY"
 temperature = 0.3
 max_tokens = 2000
 timeout_secs = 60
+
+[trade]
+# 买入时自动算参考线(仅辅助提示,不自动执行;回测证明机械止损无效,这里只做心理防线)
+stop_loss_pct = -10.0      # 止损参考线 = 买入价 × (1 + 此值)
+take_profit_pct = 17.0     # 止盈参考线 = 买入价 × (1 + 此值)
+initial_cash = 1000.0      # 实盘预算(2026-08-13 用户确认 1000 元)

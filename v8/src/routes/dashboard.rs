@@ -37,6 +37,12 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         Err(_) => None,
     };
 
+    // 持仓跟踪(若有)
+    let position = match state.db.conn.lock() {
+        Ok(conn) => crate::ledger::open_position(&conn).unwrap_or(None),
+        Err(_) => None,
+    };
+
     let data_date = signals
         .iter()
         .map(|s| s.trade_date.clone())
@@ -49,6 +55,7 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         table_counts,
         signals,
         focus_chart,
+        position,
     };
     Html(tmpl.render().unwrap_or_else(|e| format!("模板渲染失败: {e}")))
 }
