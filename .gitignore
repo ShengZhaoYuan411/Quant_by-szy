@@ -40,3 +40,4 @@ archive/
 
 # Reasonix 工具元数据
 .reasonix/
+v8/target/

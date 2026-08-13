@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}MA20 信号 — v8{% endblock %}
+{% block content %}
+<h1>🎯 MA20 信号面板</h1>
+<p>更新于 {{ today }}</p>
+
+<div class="card">
+  {% if verify_ok %}
+  <p>✅ Rust 自算与 etf_signal 表完全一致(0 处不一致)</p>
+  {% else %}
+  <p>⚠️ Rust 自算与 etf_signal 表有 {{ verify_mismatches }} 处不一致,见日志</p>
+  {% endif %}
+</div>
+
+{% for s in signals %}
+<h2>{{ s.ts_code }} — 最新 {{ s.trade_date }}</h2>
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>收盘</th><th>MA20</th><th>偏离</th><th>信号</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ s.close }}</td>
+        <td>{{ s.ma20 }}</td>
+        <td>{{ s.deviation }}</td>
+        <td class="sig-{{ s.signal }}">{{ s.signal }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if !s.recent.is_empty() %}
+  <h3 style="margin-top:16px;font-size:0.95em;color:#999;">近 {{ s.recent.len() }} 日走势</h3>
+  <table>
+    <thead>
+      <tr><th>日期</th><th>收盘</th><th>MA20</th><th>信号</th></tr>
+    </thead>
+    <tbody>
+      {% for d in s.recent %}
+      <tr>
+        <td>{{ d.date }}</td>
+        <td>{{ d.close }}</td>
+        <td>{{ d.ma20 }}</td>
+        <td class="sig-{{ d.signal }}">{{ d.signal }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if signals.is_empty() %}
+<div class="card">
+  <p>暂无信号数据。请先运行:</p>
+  <pre>env -u PYTHONPATH -u VIRTUAL_ENV python3.14 data/etf_strategy/signal_check.py</pre>
+</div>
+{% endif %}
+{% endblock %}

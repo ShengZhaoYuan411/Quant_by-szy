@@ -3,9 +3,11 @@
 //   cargo run                      # 起服务
 //   cargo run -- --daily-report    # CLI 模式(cron 可调,后续里程碑实现)
 
+mod cli;
 mod config;
 mod db;
 mod routes;
+mod strategy;
 mod templates;
 
 use axum::routing::get;
@@ -54,8 +56,15 @@ async fn main() {
     // CLI 模式
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--daily-report") {
-        tracing::info!("CLI 模式 --daily-report(后续里程碑实现)");
-        println!("[etf-v8] --daily-report 模式:待 M1 实现");
+        let db = db::Db::open(&cfg.database.path)
+            .unwrap_or_else(|e| panic!("❌ 数据库: {e}"));
+        match cli::daily_report(&db) {
+            Ok(text) => println!("{text}"),
+            Err(e) => {
+                eprintln!("❌ 日报生成失败: {e}");
+                std::process::exit(1);
+            }
+        }
         return;
     }
 
@@ -79,6 +88,7 @@ async fn main() {
     // 路由
     let app = axum::Router::new()
         .route("/", get(routes::dashboard::dashboard))
+        .route("/signal", get(routes::signal::signal_page))
         .with_state(state);
 
     let addr = format!("{}:{}", cfg.server.host, cfg.server.port);
