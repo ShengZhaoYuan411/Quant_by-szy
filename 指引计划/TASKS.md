@@ -90,8 +90,8 @@
 
 ### M2:监控池 + 持仓 + 成交录入
 - [ ] `routes/watchlist.rs` 列表 + 增删 + 状态流转
-- [ ] `routes/trade.rs` 成交录入 → trade_record + position
-- [ ] 持仓跟踪(成本/浮盈/距止损/距目标/持有天数)
+- [x] `routes/trade.rs` 成交录入 → trade_record + position(2026-08-13,见 ledger.rs)
+- [x] 持仓跟踪(成本/浮盈/距止损/距目标/持有天数,日报首页同步挂持仓卡)
 
 ### M3:深度调研(NVIDIA NIM AI)
 - [ ] `ai/client.rs` NV NIM 调用 + key 缺失降级

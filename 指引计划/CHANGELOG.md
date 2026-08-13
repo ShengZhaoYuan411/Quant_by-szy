@@ -3,6 +3,26 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.2.0 — UI 推倒重来 + M2 成交/持仓(2026-08-13)
+
+> 定位确认(用户拍板):**辅助决策**——系统出信号/跟踪/防线, 下单由人在券商 App 执行后回来录入。UI 全新视觉 + 内联 SVG 日线曲线 + 成交录入/持仓跟踪落地。
+
+- **feat(v8)**: UI 推倒重来
+  - `base.html` 全新视觉:金融终端风深色主题、sticky header、响应式 grid、tabular-nums 数字对齐
+  - `strategy::chart_svg_data` 服务端生成内联 SVG 坐标(close+MA20 双线、y 刻度、日期轴, 零前端依赖)
+  - `/signal`: 4 标的卡片网格, 每卡近 60 日曲线 + 信号变化标记(WAIT→BUY)+ 近 5 日表
+  - `/`: 今日信号总览 + 588000 主攻曲线卡 + 数据状态
+  - `build.rs`: cargo 追踪 templates/ 变更(askama 编译期内联, 否则改模板不重编——踩坑修复)
+- **feat(v8)**: M2 成交录入 + 持仓跟踪
+  - `ledger.rs` apply_trade: 事务写 trade_record + 维护 position(BUY 加权成本/重算参考线, SELL 减仓, 清零 CLOSED); 超卖/非法输入拦截
+  - `ledger.rs` open_position: 现价/浮盈/持有天数/距止损/距目标跟踪视图
+  - `/trade` 表单录入 + 持仓卡 + 成交历史; 日报首页同步挂持仓卡
+  - `[trade]` 配置: stop_loss_pct=-10% / take_profit_pct=+17% / initial_cash=1000(用户确认 1000 元实盘)
+  - ⚠️ 止损/止盈是**参考线**, 不自动执行(回测已证机械止损无效, 只做心理防线)
+- **验收**: cargo build 0 error 0 warning; /trade 全链路实测(BUY 500 → 持仓卡 成本1.833/止损1.65/目标2.14 → SELL 500 → 回空仓; 超卖 303 报错); 测试数据已清理
+
+---
+
 ## v8.1.0 — M1 信号 + 日报闭环(2026-08-13)
 
 > 核心闭环落地:数据每日增量 → MA20 信号 → Web 面板 + CLI 日报。决策仍由本人手工执行,系统只做参考与验证。
