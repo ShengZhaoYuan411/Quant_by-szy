@@ -76,17 +76,17 @@
 > 决策:数据层=混合(akshare 拉数入 SQLite,Rust 直连只读)/ 前端=SSR / 范围=全套 / AI=NV NIM API。
 > 详见 `指引计划/v8设计方案.md`。scope 用 `v8`,CHANGELOG 独立区块。
 
-### M0:脚手架 ⏳ 进行中
-- [ ] Cargo crate `v8/` 初始化 + Cargo.toml 依赖
-- [ ] config.rs 读 etf_v8.toml + db.rs rusqlite 连接池读 etf.db
-- [ ] axum 起服务 + 暗色主题 base.html
-- [ ] migrations/001 建 watchlist/deep_research/position/guard_log 4 表
+### M0:脚手架 ✅ 已完成(2026-08-11)
+- [x] Cargo crate `v8/` 初始化 + Cargo.toml 依赖
+- [x] config.rs 读 etf_v8.toml + db.rs rusqlite 连接池读 etf.db
+- [x] axum 起服务 + 暗色主题 base.html
+- [x] migrations/001 建 watchlist/deep_research/position/guard_log 4 表
 
-### M1:信号 + 日报(核心闭环)
-- [ ] `strategy/ma20.rs` Rust 自算 MA20,核对 etf_signal
-- [ ] `routes/signal.rs` 信号面板(4 ETF 当日信号 + 偏离度)
-- [ ] `routes/dashboard.rs` 日报视图(监控池表现 + 持仓跟踪)
-- [ ] `main.rs --daily-report` CLI(cron 可调)
+### M1:信号 + 日报(核心闭环)✅ 已完成(2026-08-13)
+- [x] `strategy/mod.rs` Rust 自算 MA20(无前视)+ 核对 etf_signal + WATCH_SYMBOLS 统一
+- [x] `routes/signal.rs` 信号面板(4 ETF 当日信号 + 偏离度 + 近 5 日 + 核对状态)
+- [x] `routes/dashboard.rs` 日报视图(信号改用 strategy 模块,与信号面板同源)
+- [x] `main.rs --daily-report` CLI(cron 可调,含信号变化提示,核对不一致退出码非 0)
 
 ### M2:监控池 + 持仓 + 成交录入
 - [ ] `routes/watchlist.rs` 列表 + 增删 + 状态流转

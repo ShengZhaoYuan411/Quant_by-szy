@@ -3,6 +3,23 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.1.0 — M1 信号 + 日报闭环(2026-08-13)
+
+> 核心闭环落地:数据每日增量 → MA20 信号 → Web 面板 + CLI 日报。决策仍由本人手工执行,系统只做参考与验证。
+
+- **feat(v8)**: `strategy/mod.rs` Rust 自算 MA20
+  - 无前视:窗口只取当前行及之前 19 行;不足 20 日不出信号
+  - `verify_against_table` 与 Python 侧 `etf_signal` 表核对(close/ma20/signal 三方一致)
+  - `WATCH_SYMBOLS` 4 标的常量 + `symbol_name` 中文名统一,消除 routes 内 3 处重复
+- **feat(v8)**: `routes/signal.rs` `/signal` 信号面板 — 4 ETF 当日信号 + 偏离度 + 近 5 日走势 + Rust/DB 核对状态
+- **feat(v8)**: `routes/dashboard.rs` 日报视图改用 strategy 模块,与信号面板同源(修复锁失败分支类型不匹配、补 Template 导入)
+- **feat(v8)**: `cli.rs` + `main.rs --daily-report` — 纯文本日报,含信号变化提示(WAIT→BUY 等)、主攻 588000 建议、核对结果;核对不一致时退出码非 0 便于 cron 感知
+- **data**: 4 只 ETF 增量拉取至 2026-08-12(各 +3 行),`etf_signal` 重算
+- **验收**: cargo build 0 error;`/` 与 `/signal` HTTP 200 渲染正常;`--daily-report` 输出 4 标的信号 + 核对 4/4 一致,退出码 0
+- **信号快照(2026-08-12)**: 588000 +0.67% BUY(WAIT→BUY 刚站上)/ 159915 +2.96% BUY / 518880 +6.27% BUY / 510300 +1.04% BUY
+
+---
+
 ## v8.0.0 — ETF 交易辅助系统正式启动(2026-08-11)
 
 > 把《ETF实盘流程方案.md》6 步骤 + 3 道防线,用 Rust + Web 落成本地单用户交易辅助软件。
