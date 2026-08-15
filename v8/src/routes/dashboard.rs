@@ -38,10 +38,15 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         Err(_) => None,
     };
 
-    // 持仓跟踪(若有)
-    let position = match state.db.conn.lock() {
-        Ok(conn) => crate::ledger::open_position(&conn).unwrap_or(None),
-        Err(_) => None,
+    // 持仓跟踪(若有) + 资产估算
+    let (position, total_pnl, total_assets) = match state.db.conn.lock() {
+        Ok(conn) => {
+            let positions = crate::ledger::open_positions(&conn).unwrap_or_default();
+            let pnl: f64 = positions.iter().map(|p| p.pnl).sum();
+            let pos = crate::ledger::open_position(&conn).unwrap_or(None);
+            (pos, pnl, state.config.trade.initial_cash + pnl)
+        }
+        Err(_) => (None, 0.0, state.config.trade.initial_cash),
     };
 
     // 今日未读提醒(M3 本地降级:首页红标)
@@ -65,6 +70,8 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         focus_chart,
         position,
         reminders,
+        total_assets,
+        total_pnl,
     };
     Html(tmpl.render().unwrap_or_else(|e| format!("模板渲染失败: {e}")))
 }

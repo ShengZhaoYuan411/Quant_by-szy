@@ -3,6 +3,11 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.14.0 — 首页资产总览(2026-08-15)
+
+- **feat(v8/dashboard)**: 首页增加“资产总览(估算)”, 展示总资产/浮动盈亏/预算
+- **test(v8)**: `cargo test --lib` 24 passed
+
 ## v8.13.0 — 修复脚本路径(2026-08-15)
 
 - **fix(v8/scripts)**: `daily_push.sh` / `weekly_scan.sh` 的项目根路径从 `..` 修正为 `../..`, 避免 cron 下找不到 `data/etf_strategy`

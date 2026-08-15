@@ -8,6 +8,24 @@
 <div class="page-sub">{{ today }} · 主攻 588000 科创50ETF,MA20 单规则</div>
 
 <div class="card">
+    <h2>💰 资产总览(估算)</h2>
+    <div class="sig-stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="sig-stat">
+            <div class="label">总资产</div>
+            <div class="value">{{ "{:.2}"|format(total_assets) }} 元</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">浮动盈亏</div>
+            <div class="value {% if total_pnl >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(total_pnl) }} 元</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">预算</div>
+            <div class="value">1000 元</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
     {% if !reminders.is_empty() %}
     <div class="reminder-banner">
       <strong>⚠️ 今日待办提醒</strong>

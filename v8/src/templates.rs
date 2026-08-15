@@ -15,6 +15,8 @@ pub struct DashboardTemplate {
     pub focus_chart: Option<crate::strategy::ChartData>,
     pub position: Option<crate::ledger::PositionView>,
     pub reminders: Vec<ReminderRow>,
+    pub total_assets: f64,
+    pub total_pnl: f64,
 }
 
 #[derive(Debug, Clone)]
