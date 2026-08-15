@@ -89,7 +89,7 @@
 - [x] `main.rs --daily-report` CLI(cron 可调,含信号变化提示,核对不一致退出码非 0)
 
 ### M2:监控池 + 持仓 + 成交录入 ✅ 已完成(2026-08-13)
-- [ ] `routes/watchlist.rs` 列表 + 增删 + 状态流转
+- [x] 监控池列表 + 增删 + 状态流转(`/watchlist` 页面 + `/watchlist/add` `/watchlist/remove`)
 - [x] `routes/trade.rs` 成交录入 → trade_record + position(2026-08-13,见 ledger.rs)
 - [x] 持仓跟踪(成本/浮盈/距止损/距目标/持有天数,日报首页同步挂持仓卡)
 
@@ -140,7 +140,7 @@
 - [x] `scripts/weekly_scan.sh` 周监控池扫描脚本
 - [x] `scripts/daily_push.sh` 增加 Server酱推送(配置 `SERVERCHAN_SENDKEY` 时启用)
 - [x] 日报增加“今日决策”摘要
-- [ ] cron 实际挂载(用户环境操作)
+- [x] cron 实际挂载(`install_cron.sh` 已写入 daily_push + weekly_scan)
 - [x] `/review` 决策复盘页(系统指令单 vs 实际成交对照)
 
 ### 待对齐(多轮沟通)

@@ -118,6 +118,8 @@ async fn main() {
         .route("/signal", axum::routing::get(routes::signal::signal_page))
         .route("/decision", axum::routing::get(routes::decision::decision_page))
         .route("/watchlist", axum::routing::get(routes::decision::watchlist_page))
+        .route("/watchlist/add", axum::routing::post(routes::decision::add_watch))
+        .route("/watchlist/remove", axum::routing::post(routes::decision::remove_watch))
         .route("/backtest", axum::routing::get(routes::decision::backtest_page))
         .route("/research", axum::routing::get(routes::research::research_page))
         .route("/exogenous", axum::routing::get(routes::exogenous::exogenous_page))

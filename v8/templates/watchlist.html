@@ -7,7 +7,64 @@
 <h1 class="page-title">👁 主动选股 / 监控池</h1>
 <div class="page-sub">{{ today }} · 系统根据 MA20 趋势、量价因子、AI 状态综合评分排序, 供你决定关注哪些标的</div>
 
+{% if let Some(ok) = ok_msg %}
+<div class="card" style="border-color:var(--green)"><span style="color:var(--green)">✅ {{ ok }}</span></div>
+{% endif %}
+{% if let Some(err) = err_msg %}
+<div class="card" style="border-color:var(--red)"><span style="color:var(--red)">❌ {{ err }}</span></div>
+{% endif %}
+
+<div class="grid grid-2">
+    <div class="card">
+        <h2>📌 当前监控池</h2>
+        {% if entries.is_empty() %}
+        <p style="color:var(--text-dim)">暂无手工监控条目。可用右侧表单加入, 或用 `--scan-watchlist` 自动写入。</p>
+        {% else %}
+        <table>
+            <thead><tr><th>标的</th><th>加入日期</th><th>状态</th><th>摘要</th><th></th></tr></thead>
+            <tbody>
+            {% for e in entries %}
+            <tr>
+                <td>{{ e.name }}<br><span class="num" style="color:var(--text-faint)">{{ e.ts_code }}</span></td>
+                <td class="num">{{ e.added_date }}</td>
+                <td>{{ e.status }}</td>
+                <td style="white-space:normal;text-align:left;color:var(--text-dim)">{{ e.eval_summary }}</td>
+                <td>
+                    <form method="post" action="/watchlist/remove" style="display:inline">
+                        <input type="hidden" name="ts_code" value="{{ e.ts_code }}">
+                        <input type="hidden" name="added_date" value="{{ e.added_date }}">
+                        <button class="btn" type="submit" style="color:var(--red)">移除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2>➕ 手动加入监控</h2>
+        <form method="post" action="/watchlist/add" style="display:grid;gap:10px">
+            <label>标的代码
+                <input name="ts_code" placeholder="如 sh588000 / sz159915">
+            </label>
+            <label>状态
+                <select name="status">
+                    <option value="WATCH">WATCH</option>
+                    <option value="DEEP">DEEP</option>
+                    <option value="BUY">BUY</option>
+                    <option value="HOLD">HOLD</option>
+                    <option value="SELL">SELL</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">加入监控池</button>
+        </form>
+    </div>
+</div>
+
 <div class="card">
+    <h2>📊 综合选股榜</h2>
 <table>
     <thead>
         <tr>

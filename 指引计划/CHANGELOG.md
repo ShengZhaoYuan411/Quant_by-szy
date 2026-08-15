@@ -3,6 +3,12 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.10.0 — 监控池管理 + cron 安装(2026-08-15)
+
+- **feat(v8/watchlist)**: `/watchlist` 增加监控池管理, 支持手动加入/移除/状态流转
+- **feat(v8/ops)**: 新增 `scripts/install_cron.sh`, 幂等安装每日日报+周扫描 crontab
+- **test(v8)**: `cargo test --lib` 24 passed
+
 ## v8.9.0 — 外生因子导入/IC 脚本(2026-08-15)
 
 - **feat(v8/data)**: 新增 `data/etf_strategy/import_exogenous.py` 外生因子 CSV 导入脚本
