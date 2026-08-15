@@ -55,6 +55,29 @@
         </div>
     </div>
 
+    {% if let Some(f) = s.factors %}
+    <div class="factor-box">
+        <div class="factor-title">量价因子 (M1 · 无前视)</div>
+        <div class="factor-grid">
+            <div class="factor-item">
+                <div class="flabel">Q4 低换手</div>
+                <div class="fvalue {{ f.turnover_tone }}">{{ f.turnover_label }}</div>
+                <div class="fsub">换手比 {{ f.turnover_ratio }}</div>
+            </div>
+            <div class="factor-item">
+                <div class="flabel">Q1 动量</div>
+                <div class="fvalue {{ f.momentum_tone }}">{{ f.momentum_label }}</div>
+                <div class="fsub">20日 {{ f.momentum_short }} · 60日 {{ f.momentum_long }}</div>
+            </div>
+            <div class="factor-item">
+                <div class="flabel">Q6 相对强弱</div>
+                <div class="fvalue {{ f.rel_tone }}">{{ f.rel_label }}</div>
+                <div class="fsub">close/MA60 {{ f.rel_strength }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     {% if let Some(c) = s.chart %}
     <div class="chart-box">
         <svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">

@@ -3,6 +3,20 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.5.0 / v7.2.0 — 并行量化模型流程(2026-08-15)
+
+> 多 CodeBuddy(hy3) 并行执行: v6 每日流程 + v7 M2 收口 + v8 模型接入优化 M1/M2/M4 + 待办清理。
+
+- **feat(v7/M2)**: Q6 重定义为 RS 比率(60日), 与 Q1 秩相关从 1.0 降至 0.49; IC -0.066/t -4.3 仍负, 留 M3 验证
+- **feat(v7/M2)**: F1/F2 财务因子落地(新浪源+TTM+公告日无前视); F1 现金流质量 IC +0.023/t2.28 弱正保留, F2 销售费用率不显著剔除
+- **data(v7)**: 新增 `data/computer_software/financials/quarterly_20260804.parquet` 与更新因子结果
+- **feat(v8/M1)**: Rust 量价因子 `strategy::factors_for`(Q4低换手/Q1动量/Q6 RS 60日), 信号页展示, 无前视; `cargo test --lib` 23 passed
+- **feat(v8/M2)**: Python 研究侧 `模型/v8_etf_signal/` 读 `etf.db`, 复用 v5.6 长线特征, 写 `etf_ai_signal` 25,048 行/12标的; 无前视截断验证 20/20
+- **feat(v8/M4)**: `guard_rules.rs` 第4关状态过滤(软规则, 不硬拦截), `etf_ai_signal` 缺表自动降级
+- **fix(v6)**: Server酱 SendKey 从硬编码迁移到环境变量, 保留降级
+- **docs(v5.6)**: 修正 `模型/v5.6.0_长线特征/CHANGELOG.md` 为 v5.6.0 内容
+- **data(v6)**: 每日流程已跑通(数据至 2026-08-14); AI 分析因本地 llama-server 未启动而跳过
+
 ## v8.4.3 — 选股动态化与启动自动拉数(2026-08-13)
 
 - **feat(v8/strategy)**: 监控标的从硬编码 4 只改为运行时动态枚举

@@ -50,19 +50,22 @@ factors:
     direction: "ascending"
     window: ["2016-01-01", "2026-06-30"]
   Q6_relative_strength:
-    name: "相对强弱"
-    calculation: "stock_ret_20d - sector_equal_weight_ret_20d"
+    name: "相对强弱(RS比率60日)"
+    calculation: "(1+stock_ret_60d) / (1+sector_equal_weight_ret_60d) - 1"
+    note: "重定义(2026-08-15): 原 stock_ret_20d - sector_equal_weight_ret_20d 因板块收益对截面为常数, 与Q1排名完全冗余; 改用60日RS比率衡量个股相对板块的中期超额(活跃态择时信号)"
     direction: "ascending"
     window: ["2016-01-01", "2026-06-30"]
   F1_cashflow_quality:
     name: "现金流质量"
     calculation: "TTM_operating_CF / TTM_net_profit"
     clip: [-5, 5]
+    data_source: "akshare stock_financial_report_sina(现金流量表:经营活动产生的现金流量净额 / 利润表:净利润)"
     direction: "ascending"
     window: ["2016-01-01", "2026-06-30"]
   F2_sales_expense_ratio:
     name: "销售费用率"
     calculation: "sales_expense_TTM / revenue_TTM"
+    data_source: "akshare stock_financial_report_sina(利润表:销售费用 / 营业总收入)"
     direction: "ascending"
     window: ["2016-01-01", "2026-06-30"]
   F3_contract_liability_growth:

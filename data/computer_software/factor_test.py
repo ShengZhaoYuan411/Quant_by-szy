@@ -39,9 +39,11 @@ df["list_days"] = df.groupby("stock_code").cumcount() + 1
 df["mktcap"] = df["close"] * df["volume"] / df["turnover_rate"].replace(0, np.nan)
 df = df[(df["trade_date"] >= LONG_WIN[0]) & (df["trade_date"] <= LONG_WIN[1])]
 
-# 板块等权 20 日收益(用于 Q6)
-sector_ret = df.groupby("trade_date")["ret"].mean()
+# 板块等权日收益 + 板块等权指数(用于 Q6 的 RS 比率)
+sector_ret = df.groupby("trade_date")["ret"].mean().sort_index()
 df = df.merge(sector_ret.rename("sector_ret"), on="trade_date", how="left")
+sector_index = (1 + sector_ret).cumprod()   # 板块等权累计指数, 无前视(T日仅用历史)
+df = df.merge(sector_index.rename("sector_index"), left_on="trade_date", right_index=True, how="left")
 
 # ── 因子计算(逐股) ──
 def compute_factors(g):
@@ -54,7 +56,13 @@ def compute_factors(g):
     pc = g["close"] / g["close"].shift(20) - 1
     vc = g["volume"].rolling(5).mean() / g["volume"].shift(20).rolling(5).mean() - 1
     out["Q5_div"] = pc.rank() - vc.rank()
-    out["Q6_rs"] = (g["close"] / g["close"].shift(20) - 1) - g["sector_ret"].rolling(20).mean()
+    # Q6 重定义: RS 比率(60日窗口) — 个股60日收益 / 板块60日收益 - 1
+    #   原定义 stock_ret_20d - sector_ret_20d 因板块收益截面为常数, 与 Q1 排名完全冗余;
+    #   改用比率形式 + 60日窗口, 衡量个股相对板块的中期超额(活跃态择时信号)。
+    si = g["sector_index"]
+    stock_cum = g["close"] / g["close"].shift(60)
+    sector_cum = si / si.shift(60)
+    out["Q6_rs"] = stock_cum / sector_cum - 1
     out["fwd_ret"] = g["close"].shift(-HOLD) / g["close"] - 1
     out["mktcap"] = g["mktcap"]
     return out
@@ -66,13 +74,39 @@ lst = df[["stock_code", "trade_date", "list_days"]]
 facts = facts.merge(lst, on=["stock_code", "trade_date"], how="left")
 facts = facts[facts["list_days"] >= MIN_LIST_DAYS]
 
+# ── 基本面因子 F1/F2(财务数据, 无前视: 按公告日期前向填充) ──
+fin_path = os.path.join(BASE, "financials", "quarterly_20260804.parquet")
+if os.path.exists(fin_path):
+    fin = pd.read_parquet(fin_path)
+    # 公告日期缺失时, 用报告期+120日保守估计(财报通常在4个月内公告), 避免前视
+    fin["ann_date"] = (fin["ann_date"].fillna(fin["report_date"] + pd.Timedelta(days=120))
+                       .astype("datetime64[ms]"))
+    fin = fin.sort_values("ann_date").dropna(subset=["ann_date"])
+    facts_s = facts.sort_values("trade_date")
+    fin_cols = ["stock_code", "ann_date", "ttm_ocf", "ttm_net_profit", "ttm_sale_exp", "ttm_revenue"]
+    merged = pd.merge_asof(facts_s, fin[fin_cols], left_on="trade_date", right_on="ann_date",
+                           by="stock_code", direction="backward", tolerance=pd.Timedelta(days=400))
+    # F1 现金流质量 = TTM经营现金流 / TTM净利润, 截断[-5,5](防极端/负利润失真)
+    merged["F1_cashflow_quality"] = (merged["ttm_ocf"] / merged["ttm_net_profit"]).clip(-5, 5)
+    # F2 销售费用率 = TTM销售费用 / TTM营收(越低=费用控制佳), 去 inf
+    merged["F2_sales_expense_ratio"] = (merged["ttm_sale_exp"] / merged["ttm_revenue"]).replace([np.inf, -np.inf], np.nan)
+    facts = merged
+    print(f"财务数据已并入: {merged['F1_cashflow_quality'].notna().sum():,} 行有F1, "
+          f"{merged['F2_sales_expense_ratio'].notna().sum():,} 行有F2")
+else:
+    print(f"⚠ 未找到财务数据 {fin_path}, 跳过 F1/F2")
+    facts["F1_cashflow_quality"] = np.nan
+    facts["F2_sales_expense_ratio"] = np.nan
+
 FACTORS = {
     "Q1_mom": ("20日动量", False),   # 高动量优先: 做多高值端
     "Q2_rev": ("20日反转", False),   # 值=-ret, 值大=跌多, 做多高值端
     "Q3_vol": ("20日波动率", True),  # 低波优先: 做多低值端
     "Q4_turn": ("20日换手率", True), # 低换手优先: 做多低值端
     "Q5_div": ("量价背离", False),   # 方向待验证, IC负则翻转(报告注明)
-    "Q6_rs": ("相对强弱", False),    # 强者优先
+    "Q6_rs": ("相对强弱(RS比率60日)", False),  # 强者优先: 个股60日收益/板块60日收益-1
+    "F1_cashflow_quality": ("现金流质量", False),    # TTM经营现金流/TTM净利润, 高=盈利质量好
+    "F2_sales_expense_ratio": ("销售费用率", True),  # TTM销售费用/TTM营收, 低=费用控制佳(翻转)
 }
 
 # ── 月度调仓日(每月第一个交易日) ──
@@ -127,9 +161,11 @@ for t in rebal:
         else:
             ic = np.nan
         ic_series[k].append(ic)
-        # 5分位
-        q = pd.qcut(score.rank(method="first"), 5, labels=[1,2,3,4,5], duplicates="drop")
-        grp = pd.DataFrame({"score": score, "fwd": fwd, "q": q}).dropna()
+        # 5分位(按排位等频切分, 对 clip 产生的并列值稳健, 恒为 5 组)
+        rk = score.rank(method="first")
+        if rk.notna().sum() >= 5:
+            q = pd.cut(rk, bins=5, labels=[1, 2, 3, 4, 5])
+            grp = pd.DataFrame({"score": score, "fwd": fwd, "q": q}).dropna()
         if len(grp) >= 20:
             gmean = grp.groupby("q")["fwd"].mean()
             gmean.index = [f"G{i}" for i in range(1, 6)]
@@ -154,7 +190,7 @@ print("\n=== IC 统计表(长窗口 2016-2026) ===")
 print(stat_tbl.to_string(index=False))
 
 # ── 图1: IC 时间序列 ──
-fig, axes = plt.subplots(3, 2, figsize=(15, 11))
+fig, axes = plt.subplots(4, 2, figsize=(15, 14))
 for ax, (k, name) in zip(axes.flat, FACTORS.items()):
     s = ic_df[k].dropna()
     ax.plot(s.index, s.values, lw=0.8, color="#2c3e50")
@@ -168,7 +204,7 @@ fig.savefig(os.path.join(OUT, "ic_timeseries_long.png"), dpi=120)
 print("\n已保存 ic_timeseries_long.png")
 
 # ── 图2: 5分位累计收益 + 多空 ──
-fig, axes = plt.subplots(3, 2, figsize=(15, 13))
+fig, axes = plt.subplots(4, 2, figsize=(15, 16))
 for ax, (k, name) in zip(axes.flat, FACTORS.items()):
     gr = group_returns[k]
     if gr.empty: continue

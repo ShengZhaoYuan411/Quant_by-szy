@@ -3,6 +3,7 @@ v6 全局配置
 ==========
 所有可调参数集中在这里，一行切换模型、数据路径、默认风险参数。
 """
+import os
 from pathlib import Path
 
 # ── 目录 ──
@@ -41,4 +42,6 @@ TELEGRAM_BOT_TOKEN = ''        # 留空则不推送
 TELEGRAM_CHAT_ID = ''          # 你的 Telegram 用户 ID
 
 # ── 微信推送（Server酱） ──
-WECHAT_SENDKEY = 'SCT387395T5i5IFiAuyoPPyOyQf5Nm7sOI'  # Server酱 SendKey
+# SendKey 改为环境变量注入，禁止硬编码入库（git 历史中已有旧值，勿新增）。
+# 读取 env 的降级：未配置时回退为空字符串，notifier 会跳过微信、自动降级到 Telegram。
+WECHAT_SENDKEY = os.environ.get('WECHAT_SENDKEY', '')  # Server酱 SendKey（环境变量 WECHAT_SENDKEY）

@@ -16,6 +16,9 @@ pub const MID_DEV_PCT: f64 = 1.0;
 /// M4 三关防线规则(冷却期 / 规则检查 / 信号生效日)
 pub mod guard_rules;
 
+/// M1 量价因子(Q4 低换手 / Q1 动量 / Q6 相对强弱), 从 daily_bar 自算, 无前视
+pub mod factors;
+
 /// v8 默认监控池(兜底用):当 daily_bar 表为空或数据库不可用时使用。
 /// 正常运行时优先用 watch_symbols() 从 daily_bar 动态枚举全部标的。
 pub const WATCH_SYMBOLS: [&str; 4] = ["sh588000", "sz159915", "sh518880", "sh510300"];
