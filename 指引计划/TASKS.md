@@ -131,7 +131,7 @@
 - [x] `/research` 深度调研页(NV NIM key 缺失时本地规则降级)
 - [x] `migrations/003_exogenous.sql` 外生因子表 + `/exogenous` 页面
 - [ ] 外生因子真实数据导入 + IC 检验(脚本已就绪: `import_exogenous.py` / `ic_test_exogenous.py`)
-- [ ] 决策回测扩展为 MA20+因子+AI 状态对比
+- [x] 决策回测对比脚本 `data/etf_strategy/backtest_compare.py`(Buy&Hold / MA20 / MA20+评分)
 
 ### P2 自动化与指令单(2026-08-15 推进)
 - [x] `order_ticket` 指令单表(migrations/004)+ `/tickets` 页面

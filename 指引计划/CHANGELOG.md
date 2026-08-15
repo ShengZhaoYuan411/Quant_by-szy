@@ -3,6 +3,13 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.12.0 — 决策回测对比脚本(2026-08-15)
+
+- **feat(v8/data)**: 新增 `data/etf_strategy/backtest_compare.py`
+  - 对比 Buy&Hold / MA20 / MA20+量价因子评分 三种规则
+  - 输出总收益、最大回撤、交易次数、胜率
+- **test**: 已用 sh588000 实测跑通
+
 ## v8.11.0 — 回测增加买入持有基准(2026-08-15)
 
 - **feat(v8/backtest)**: `/backtest` 增加“买入持有”收益列, 与 MA20 策略收益对比
