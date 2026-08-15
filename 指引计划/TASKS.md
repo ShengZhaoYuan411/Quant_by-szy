@@ -133,6 +133,16 @@
 - [ ] 外生因子真实数据导入 + IC 检验
 - [ ] 决策回测扩展为 MA20+因子+AI 状态对比
 
+### P2 自动化与指令单(2026-08-15 推进)
+- [x] `order_ticket` 指令单表(migrations/004)+ `/tickets` 页面
+- [x] 决策卡可一键“生成指令单”, 执行后跳转 `/trade` 回录
+- [x] `--scan-watchlist` CLI: 计算决策并写入 `watchlist`, 供周扫描使用
+- [x] `scripts/weekly_scan.sh` 周监控池扫描脚本
+- [x] `scripts/daily_push.sh` 增加 Server酱推送(配置 `SERVERCHAN_SENDKEY` 时启用)
+- [x] 日报增加“今日决策”摘要
+- [ ] cron 实际挂载(用户环境操作)
+- [ ] 决策复盘报告(系统建议 vs 实际执行 vs 结果)
+
 ### 待对齐(多轮沟通)
 - [ ] NV NIM 具体模型选型(llama-3.3-70b / qwen / 其他)
 - [ ] 监控池"4 路板块"具体指哪些板块

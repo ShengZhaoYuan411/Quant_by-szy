@@ -13,6 +13,7 @@ pub mod ledger;
 pub mod reminder;
 pub mod data_refresh;
 pub mod decision;
+pub mod ticket;
 pub mod strategy;
 
 #[cfg(feature = "web")]

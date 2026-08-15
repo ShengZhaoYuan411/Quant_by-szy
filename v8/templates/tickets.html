@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}指令单 · ETF v8{% endblock %}
+{% block nav_tickets %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">待执行 {{ pending_count }}</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">📋 指令单</h1>
+<div class="page-sub">{{ today }} · 系统生成建议后, 可在这里生成指令单; 到券商执行后标记已执行, 再去录入成交</div>
+
+{% if let Some(ok) = ok_msg %}
+<div class="card" style="border-color:var(--green)"><span style="color:var(--green)">✅ {{ ok }}</span></div>
+{% endif %}
+{% if let Some(err) = err_msg %}
+<div class="card" style="border-color:var(--red)"><span style="color:var(--red)">❌ {{ err }}</span></div>
+{% endif %}
+
+<div class="card">
+    <h2>手动新建指令单</h2>
+    <form method="post" action="/tickets/create" style="display:grid;gap:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+            <label>标的
+                <input name="ts_code" placeholder="sh588000">
+            </label>
+            <label>方向
+                <select name="side">
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                    <option value="REDUCE">REDUCE</option>
+                </select>
+            </label>
+            <label>参考价
+                <input name="price" type="number" step="0.001">
+            </label>
+            <label>份额
+                <input name="qty" type="number" step="1">
+            </label>
+        </div>
+        <label>理由
+            <input name="reason" placeholder="为什么下这个指令">
+        </label>
+        <button class="btn btn-primary" type="submit">生成指令单</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>指令单列表</h2>
+    {% if tickets.is_empty() %}
+    <p style="color:var(--text-dim)">暂无指令单。</p>
+    {% else %}
+    <table>
+        <thead><tr><th>ID</th><th>标的</th><th>方向</th><th>参考价</th><th>份额</th><th>理由</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for t in tickets %}
+        <tr>
+            <td class="num">{{ t.id }}</td>
+            <td>{{ t.name }}<br><span class="num" style="color:var(--text-faint)">{{ t.ts_code }}</span></td>
+            <td><span class="sig {% if t.side == "BUY" %}sig-BUY{% else %}sig-WAIT{% endif %}">{{ t.side }}</span></td>
+            <td class="num">{{ "{:.3}"|format(t.price) }}</td>
+            <td class="num">{{ t.qty }}</td>
+            <td style="white-space:normal;text-align:left;color:var(--text-dim)">{{ t.reason }}</td>
+            <td>{{ t.status }}</td>
+            <td class="num">{{ t.created_at }}</td>
+            <td>
+                {% if t.status == "PENDING" %}
+                <a href="/tickets/{{ t.id }}/execute">✅ 已执行</a> ·
+                <a href="/tickets/{{ t.id }}/cancel" style="color:var(--red)">取消</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# M3 每日自动推送(本地降级):增量拉数 → 重算信号 → 打印日报
-# 日报会把"今日提醒"写入 daily_reminder 表(供首页红标),并在终端打印。
-# 通道先本地降级,不依赖外部凭证(Server酱等可后续接入)。
-#
+# M3/P2 每日自动推送(本地降级 + 可选 Server酱)
 # 用法(cron 例,交易日 15:30 后):
 #   30 15 * * 1-5 cd /path/Quant/v8 && ./scripts/daily_push.sh >> /var/log/etf_v8_push.log 2>&1
-#
-# 提示:生产可先 `cargo build --release`,脚本改为运行 ./target/release/etf-v8 以省去每次编译。
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -23,4 +18,24 @@ fi
 # 2) 重算信号 + 生成日报(写入 daily_reminder 供首页标红)
 cd "$V8_DIR" || exit 1
 echo ">> [$(date '+%F %T')] 生成日报 ..."
-cargo run --quiet -- --daily-report
+REPORT="$(cargo run --quiet -- --daily-report 2>&1)"
+echo "$REPORT"
+
+# 3) 可选: Server酱推送(仅当配置了 SERVERCHAN_SENDKEY)
+if [ -n "${SERVERCHAN_SENDKEY:-}" ]; then
+  echo ">> [$(date '+%F %T')] 推送 Server酱 ..."
+  python3 - "$SERVERCHAN_SENDKEY" "$REPORT" <<'PY'
+import sys, urllib.parse, urllib.request
+key, report = sys.argv[1], sys.argv[2]
+data = urllib.parse.urlencode({
+    "title": "ETF v8 日报",
+    "desp": report,
+}).encode()
+req = urllib.request.Request(f"https://sctapi.ftqq.com/{key}.send", data=data, method="POST")
+try:
+    with urllib.request.urlopen(req, timeout=15) as r:
+        print(r.read().decode("utf-8", "ignore")[:200])
+except Exception as e:
+    print(f"!! Server酱推送失败: {e}")
+PY
+fi

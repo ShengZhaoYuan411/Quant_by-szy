@@ -35,6 +35,9 @@ impl Db {
         let sql3 = include_str!("../migrations/003_exogenous.sql");
         conn.execute_batch(sql3)
             .map_err(|e| format!("v8 迁移003失败: {e}"))?;
+        let sql4 = include_str!("../migrations/004_order_ticket.sql");
+        conn.execute_batch(sql4)
+            .map_err(|e| format!("v8 迁移004失败: {e}"))?;
 
         Ok(Db { conn: Mutex::new(conn) })
     }
@@ -44,7 +47,7 @@ impl Db {
         let conn = self.conn.lock().map_err(|e| format!("锁失败: {e}"))?;
         let tables = [
             "daily_bar", "etf_signal", "trade_record", "data_source",
-            "watchlist", "deep_research", "position", "guard_log",
+            "watchlist", "deep_research", "position", "guard_log", "order_ticket",
         ];
         let mut out = Vec::new();
         for t in &tables {

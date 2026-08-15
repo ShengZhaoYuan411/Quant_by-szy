@@ -55,10 +55,29 @@ async fn main() {
                 std::process::exit(1);
             }
         };
-        match etf_v8::cli::daily_report(&db) {
+        match etf_v8::cli::daily_report(&db, &cfg) {
             Ok(text) => println!("{text}"),
             Err(e) => {
                 eprintln!("❌ 日报生成失败: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+
+    if args.iter().any(|a| a == "--scan-watchlist") {
+        let db = match etf_v8::db::Db::open(&cfg.database.path) {
+            Ok(d) => d,
+            Err(e) => {
+                eprintln!("❌ 数据库打开失败: {e}");
+                std::process::exit(1);
+            }
+        };
+        let top_n = args.iter().position(|a| a == "--top").and_then(|i| args.get(i + 1)).and_then(|s| s.parse::<usize>().ok()).unwrap_or(12);
+        match etf_v8::cli::scan_watchlist(&db, &cfg, top_n) {
+            Ok(text) => println!("{text}"),
+            Err(e) => {
+                eprintln!("❌ 监控池扫描失败: {e}");
                 std::process::exit(1);
             }
         }
@@ -102,6 +121,10 @@ async fn main() {
         .route("/backtest", axum::routing::get(routes::decision::backtest_page))
         .route("/research", axum::routing::get(routes::research::research_page))
         .route("/exogenous", axum::routing::get(routes::exogenous::exogenous_page))
+        .route("/tickets", axum::routing::get(routes::tickets::tickets_page))
+        .route("/tickets/create", axum::routing::post(routes::tickets::create_ticket))
+        .route("/tickets/{id}/execute", axum::routing::get(routes::tickets::execute_ticket))
+        .route("/tickets/{id}/cancel", axum::routing::get(routes::tickets::cancel_ticket))
         .route(
             "/trade",
             axum::routing::get(routes::trade::trade_page)

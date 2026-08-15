@@ -59,9 +59,19 @@
         {% endfor %}
     </div>
 
-    <div style="margin-top:12px;display:flex;gap:8px">
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <a class="btn" href="/guard?symbol={{ d.ts_code }}&intent={% if d.action == "SELL" || d.action == "REDUCE" %}SELL{% else %}BUY{% endif %}">过防线</a>
         <a class="btn" href="/trade?symbol={{ d.ts_code }}">录入成交</a>
+        {% if d.qty > 0 && (d.action == "BUY" || d.action == "SELL" || d.action == "REDUCE") %}
+        <form method="post" action="/tickets/create" style="display:inline">
+            <input type="hidden" name="ts_code" value="{{ d.ts_code }}">
+            <input type="hidden" name="side" value="{% if d.action == "SELL" || d.action == "REDUCE" %}SELL{% else %}BUY{% endif %}">
+            <input type="hidden" name="price" value="{{ d.price }}">
+            <input type="hidden" name="qty" value="{{ d.qty }}">
+            <input type="hidden" name="reason" value="决策评分 {{ d.score }} / {{ d.action }}">
+            <button class="btn" type="submit">生成指令单</button>
+        </form>
+        {% endif %}
     </div>
 </div>
 {% endfor %}

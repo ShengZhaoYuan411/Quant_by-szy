@@ -5,7 +5,7 @@ use crate::reminder;
 use crate::strategy;
 
 /// 生成日报文本。核对不一致时返回 Err(退出码非 0, 便于 cron 感知失败)。
-pub fn daily_report(db: &Db) -> Result<String, String> {
+pub fn daily_report(db: &Db, cfg: &crate::config::Config) -> Result<String, String> {
     let conn = db.conn.lock().map_err(|e| format!("锁失败: {e}"))?;
     let symbols: Vec<String> = strategy::watch_symbols(&conn)
         .unwrap_or_else(|_| strategy::WATCH_SYMBOLS.iter().map(|s| s.to_string()).collect());
@@ -80,5 +80,54 @@ pub fn daily_report(db: &Db) -> Result<String, String> {
     out.push_str(&reminder::to_text(&reminders));
     out.push('\n');
 
+    // P1 决策摘要(系统建议, 人执行)
+    if let Ok(decisions) = crate::decision::compute_decisions(&conn, cfg) {
+        out.push_str("[今日决策] 系统建议(人执行)\n");
+        for d in decisions.iter().take(6) {
+            out.push_str(&format!(
+                "  {:<10} {:<6} score {:>2}  action {:<6}  close {:.3}  qty {}\n",
+                d.ts_code, d.name, d.score, d.action, d.close, d.qty
+            ));
+        }
+        out.push('\n');
+    }
+
+    Ok(out)
+}
+
+/// 周/手动监控池扫描: 计算当前决策并写入 watchlist 表, 输出排名。
+pub fn scan_watchlist(db: &Db, cfg: &crate::config::Config, top_n: usize) -> Result<String, String> {
+    use crate::decision;
+
+    let conn = db.conn.lock().map_err(|e| format!("锁失败: {e}"))?;
+    let decisions = decision::compute_decisions(&conn, cfg)?;
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+
+    let mut out = String::new();
+    out.push_str("════════════════════════════════════\n");
+    out.push_str(&format!(" 监控池扫描 — {today}\n"));
+    out.push_str("════════════════════════════════════\n\n");
+
+    let mut written = 0usize;
+    for d in decisions.iter().take(top_n) {
+        let status = match d.action.as_str() {
+            "BUY" => "BUY",
+            "SELL" | "REDUCE" => "SELL",
+            _ => "WATCH",
+        };
+        conn.execute(
+            "INSERT INTO watchlist(ts_code,name,added_date,eval_summary,status) VALUES(?,?,?,?,?)
+             ON CONFLICT(ts_code,added_date) DO UPDATE SET name=excluded.name, eval_summary=excluded.eval_summary, status=excluded.status",
+            rusqlite::params![d.ts_code, d.name, today, d.reasons.join("; "), status],
+        )
+        .map_err(|e| format!("写入 watchlist 失败: {e}"))?;
+        written += 1;
+        out.push_str(&format!(
+            "  {:>2}. {:<10} {:<6} score {:>2}  action {:<6}  close {:.3}\n",
+            written, d.ts_code, d.name, d.score, d.action, d.close
+        ));
+    }
+
+    out.push_str(&format!("\n已写入监控池 {} 条(日期 {})。\n", written, today));
     Ok(out)
 }

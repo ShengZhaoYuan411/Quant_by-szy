@@ -3,6 +3,15 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.7.0 — P2 指令单/周扫描/推送(2026-08-15)
+
+- **feat(v8/ticket)**: 新增 `order_ticket` 指令单表(migrations/004)与 `/tickets` 页面
+  - 决策卡可一键生成指令单; 到券商执行后标记已执行并跳转 `/trade` 回录; 支持取消
+- **feat(v8/cli)**: 新增 `--scan-watchlist` 监控池扫描命令, 写入 `watchlist` 表并输出排名
+- **feat(v8/scripts)**: 新增 `weekly_scan.sh`; `daily_push.sh` 支持 Server酱推送(`SERVERCHAN_SENDKEY`)
+- **feat(v8/report)**: 日报增加“今日决策”摘要
+- **test(v8)**: `cargo test --lib` 24 passed
+
 ## v8.6.0 — P1 决策闭环: 选股/决策/调研/回测/外生因子(2026-08-15)
 
 > 愿景更新: 面向个人的理财系统, 系统深度参与选股/买卖决策, 人负责最终下单执行。WebUI 映射到 3081。
