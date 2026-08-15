@@ -3,6 +3,11 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.8.0 — 决策复盘(2026-08-15)
+
+- **feat(v8/review)**: 新增 `/review` 决策复盘页, 对照系统指令单与实际成交, 显示是否执行/回录
+- **test(v8)**: `cargo test --lib` 24 passed
+
 ## v8.7.0 — P2 指令单/周扫描/推送(2026-08-15)
 
 - **feat(v8/ticket)**: 新增 `order_ticket` 指令单表(migrations/004)与 `/tickets` 页面

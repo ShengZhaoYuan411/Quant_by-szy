@@ -141,7 +141,7 @@
 - [x] `scripts/daily_push.sh` 增加 Server酱推送(配置 `SERVERCHAN_SENDKEY` 时启用)
 - [x] 日报增加“今日决策”摘要
 - [ ] cron 实际挂载(用户环境操作)
-- [ ] 决策复盘报告(系统建议 vs 实际执行 vs 结果)
+- [x] `/review` 决策复盘页(系统指令单 vs 实际成交对照)
 
 ### 待对齐(多轮沟通)
 - [ ] NV NIM 具体模型选型(llama-3.3-70b / qwen / 其他)

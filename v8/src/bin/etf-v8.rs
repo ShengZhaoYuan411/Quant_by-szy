@@ -125,6 +125,7 @@ async fn main() {
         .route("/tickets/create", axum::routing::post(routes::tickets::create_ticket))
         .route("/tickets/{id}/execute", axum::routing::get(routes::tickets::execute_ticket))
         .route("/tickets/{id}/cancel", axum::routing::get(routes::tickets::cancel_ticket))
+        .route("/review", axum::routing::get(routes::review::review_page))
         .route(
             "/trade",
             axum::routing::get(routes::trade::trade_page)

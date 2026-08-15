@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}复盘 · ETF v8{% endblock %}
+{% block nav_review %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">决策 vs 执行</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🔁 决策复盘</h1>
+<div class="page-sub">{{ today }} · 对照系统指令单与实际成交, 持续检验“系统建议是否被执行、是否有效”</div>
+
+<div class="card">
+{% if rows.is_empty() %}
+<p style="color:var(--text-dim)">暂无指令单记录。先在决策面板生成指令单, 执行后回录成交, 这里就会生成复盘。</p>
+{% else %}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th><th>标的</th><th>方向</th><th>建议价</th><th>建议量</th><th>状态</th><th>创建时间</th><th>实际成交笔数</th><th>实际量</th><th>实际均价</th><th>说明</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td class="num">{{ r.id }}</td>
+            <td>{{ r.name }}<br><span class="num" style="color:var(--text-faint)">{{ r.ts_code }}</span></td>
+            <td><span class="sig {% if r.side == "BUY" %}sig-BUY{% else %}sig-WAIT{% endif %}">{{ r.side }}</span></td>
+            <td class="num">{{ "{:.3}"|format(r.price) }}</td>
+            <td class="num">{{ r.qty }}</td>
+            <td>{{ r.status }}</td>
+            <td class="num">{{ r.created_at }}</td>
+            <td class="num">{{ r.actual_trades }}</td>
+            <td class="num">{{ r.actual_qty }}</td>
+            <td class="num">{{ "{:.3}"|format(r.actual_avg_price) }}</td>
+            <td style="white-space:normal;text-align:left;color:var(--text-dim)">{{ r.note }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+</div>
+{% endblock %}
