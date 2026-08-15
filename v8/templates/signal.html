@@ -41,6 +41,18 @@
             <div class="label">偏离</div>
             <div class="value {% if s.deviation_pos %}pos{% else %}neg{% endif %}">{{ s.deviation }}</div>
         </div>
+        <div class="sig-stat">
+            <div class="label">强度</div>
+            <div class="value">{{ s.strength }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">趋势</div>
+            <div class="value">
+                {% if s.consec_above > 0 %}连涨 {{ s.consec_above }} 日{% endif %}
+                {% if s.consec_above < 0 %}连跌 {{ s.consec_abs }} 日{% endif %}
+                {% if s.consec_above == 0 %}方向未明{% endif %}
+            </div>
+        </div>
     </div>
 
     {% if let Some(c) = s.chart %}

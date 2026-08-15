@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=ETF 交易辅助 v8
+Comment=ETF 交易辅助决策系统(信号/三关防线/成交跟踪)
+Exec=etf-v8-desktop
+Icon=etf-v8
+Terminal=false
+Type=Application
+Categories=Finance;Utility;
+StartupNotify=true

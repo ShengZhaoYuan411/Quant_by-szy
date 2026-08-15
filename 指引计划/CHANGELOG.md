@@ -3,6 +3,79 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.4.3 — 选股动态化与启动自动拉数(2026-08-13)
+
+- **feat(v8/strategy)**: 监控标的从硬编码 4 只改为运行时动态枚举
+  - 新增 `watch_symbols(conn)`: 从 `daily_bar` 读 `DISTINCT ts_code`(按代码升序); 表空/查询失败回退 `WATCH_SYMBOLS` 常量, 任何环境都有可用标的
+  - `latest_signals` / `verify_against_table` 泛型化为 `<S: AsRef<str>>`, 同时兼容 `&[&str]` 与 `&[String]` 两类调用点
+  - `symbol_name` 改为返回 `String`, 未知代码兜底显示代码本身(不再显示"未知")
+  - 实测: 日报/信号面板/防线/提醒/桌面下拉框全部自动列出 `daily_bar` 中全部标的(当前 12 只, 含宽基/商品/行业指数)
+- **feat(v8)**: 启动即自动拉取当日数据(fail-soft)
+  - 新增 `src/data_refresh.rs::try_refresh(project_root)`: 后台异步执行 `data/etf_strategy/daily_pull_etf.py`(可由环境变量 `V8_PULL_SCRIPT` 覆盖), 失败/缺失仅打印警告、不阻塞、不报错退出
+  - 桌面端(`desktop/mod.rs` 在 `run()` 内 `std::thread::spawn`)与网页端(`bin/etf-v8.rs` 在 `main` 内 spawn)启动即异步拉取, 做到"打开即是最新"
+- **test(v8)**: `cargo test --lib` 5 项全过; `cargo build --release --bin etf-v8-desktop` 链接通过
+- **data(v8)**: 每日流程(2026-08-15)— 4 只 ETF 增量拉取至 2026-08-14(各 +2 行: 08-13/08-14), `etf_signal` 重算, `--daily-report` 12/12 核对一致; 主攻 588000 由 08-12 BUY(1.833)回落至 08-14 WAIT(1.814, 跌破 MA20 -0.03%), 159915/518880/510300 维持 BUY; 提醒通道输出 4 指数 WAIT→BUY 翻转(ALERT, 指数数据止于 08-05 为旧信号对比)+ 创业板ETF BUY(INFO)
+
+---
+
+## v8.4.2 — 桌面端中文与启动器修复(2026-08-13)
+
+- **fix(v8/desktop)**: 解决 egui 默认字体无中文导致的"口口口"方块问题
+  - 启动时动态加载系统字体候选(DroidSansFallbackFull / NotoSansCJK / NotoEmoji)作为 fallback
+  - 同时激活之前未调用的 `theme::apply()`, 暗色金融终端主题生效
+- **fix(v8/desktop)**: 移除所有 emoji 字符(🏠/🛡/💰/📈/⚠/✅/❌ 等),避免不同系统 emoji 字体缺失/排版异常
+  - 导航改为 `[H] 总览` / `[G] 三关防线` / `[T] 成交录入`
+  - 标题、按钮、提醒文案改为纯文字, 不再依赖系统 emoji 字体
+- **fix(v8/desktop)**: 修复顶部品牌栏重复 "ETF ETF 交易辅助 v8"
+- **chore(v8)**: 新增 `~/.local/share/applications/etf-v8.desktop` 与桌面图标安装,GNOME 应用菜单/桌面可双击启动
+- **test(v8)**: 建立虚拟显示器(Xvfb+fluxbox)自动截图审查流程,验证桌面端实际渲染效果
+
+---
+
+## v8.4.1 — 健壮性与稳定性加固(2026-08-13)
+
+- **fix(v8/strategy)**: 取数后守卫非有限值, 隔离脏数据
+  - `latest_signal_for` / `recent_signals` 在 `rows.len() >= MA_WINDOW` 后加 `is_finite()` 校验, 含 NaN/Inf 则不出信号/返回空序列(不污染 MA 与偏离度)
+  - `deviation`/`signal_of`/`strength_of` 对非有限值行为已确定(不 panic)
+- **fix(v8/desktop)**: `draw_chart` 入口校验 `close`/`ma` 全部 `is_finite()`, 含非有限值显示"(数据异常)"而非产出 NaN 坐标致渲染崩溃
+- **fix(v8/web)**: `bin/etf-v8.rs` 启动链路 `panic!` 改为 `eprintln + process::exit(1)`, 与桌面端一致; `cfg_path.to_str()` 失败不再静默回退字面量(改为报错退出)
+- **refactor(v8/guard)**: `signal_since_date` 去 `rows.last().unwrap()`, 改 `last().map(...)` 防御性写法
+- **test(v8)**: 新增 `robustness_non_finite_safe` 单测, 固化纯函数层对 NaN/Inf 不 panic
+
+---
+
+## v8.4.0 — 项目结构分层重构(2026-08-13)
+
+- **refactor(v8)**: 多 bin 分层, cargo feature 隔离网页端/桌面端
+  - `[features]` `web`(axum/tower/tower-http/askama) 与 `desktop`(eframe/notify-rust) 可选; 默认双开
+  - `src/lib.rs` 分端模块 gate: `routes`/`templates` 仅 `web`, `desktop` 仅 `desktop`
+  - bin 加 `required-features`(网页端=`web`, 桌面端=`desktop`)
+  - 共享后端不变: `cli/config/db/ledger/reminder/strategy/ai`
+  - 效果: 桌面端不再编译 axum/askama 栈, 网页端不再编译 eframe
+- **feat(v8)**: 激活 `src/ai/` 为有效模块
+  - `ai::Regime`(Bull/Bear/Neutral) + `ai::regime_for(conn, ts_code)` 读 `etf_ai_signal` 表
+  - 为模型接入策划书(M4 第4关)固化 Rust 侧读表契约; 表缺失/无行降级为 None
+- **验收**: `cargo build` / `--features desktop` / `--features web` 三组合均通过; `cargo test --lib` 5 项通过
+
+---
+
+## v8.3.0 — M3 每日推送 + M4 三关防线(本地版)(2026-08-13)
+
+> 用户拍板:**两个一起做** + 通道**先本地降级**(终端打印 + 页面标红,不依赖外部凭证)。
+
+- **feat(v8)**: M3 每日自动推送(本地降级)
+  - `daily_reminder` 表(`migrations/002`)+ `reminder.rs`(compute/publish/todays/ack)
+  - 提醒类型:信号翻转(flip)/ 偏离超阈(dev)/ 持仓破止损线(stop,ALERT)/ 达止盈(target)/ 空仓+BUY 建仓(build)
+  - `cli --daily-report` 现算提醒并写库(同日报 `kind:ts_code` 去重,保留已读);`scripts/daily_push.sh` 拉数+重算+打印供 cron 调
+  - 首页红标 banner + `GET /ack-reminder/{id}` 标记已读;**止损施压复用此通道**(破线即 ALERT)
+- **feat(v8)**: M4 三关防线(本地版,无外部通道)
+  - `strategy/guard_rules.rs`:第1关 冷却期(信号生效≥1 交易日)/ 第3关 规则检查(信号一致性·加仓浮亏禁令·周频率·单一标的预算·止损尊重,含硬拦截)/ 信号生效日回扫
+  - `routes/guard.rs` + `templates/guard.html`:三关流程页,POST 过三关写 `guard_log`,放行跳转 `/trade?guard=ok`
+  - 导航启用 🛡 防线
+- **验收**: 待 cargo build + 手动验证
+
+---
+
 ## v8.2.0 — UI 推倒重来 + M2 成交/持仓(2026-08-13)
 
 > 定位确认(用户拍板):**辅助决策**——系统出信号/跟踪/防线, 下单由人在券商 App 执行后回来录入。UI 全新视觉 + 内联 SVG 日线曲线 + 成交录入/持仓跟踪落地。

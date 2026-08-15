@@ -8,6 +8,21 @@
 <div class="page-sub">{{ today }} · 主攻 588000 科创50ETF,MA20 单规则</div>
 
 <div class="card">
+    {% if !reminders.is_empty() %}
+    <div class="reminder-banner">
+      <strong>⚠️ 今日待办提醒</strong>
+      <ul>
+      {% for r in reminders %}
+        <li class="reminder-{{ r.severity }}">
+          <span>{{ r.title }}</span>
+          <span class="reminder-body">{{ r.body }}</span>
+          <a class="reminder-ack" href="/ack-reminder/{{ r.id }}">知道了</a>
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
     <h2>今日信号总览</h2>
     {% if signals.is_empty() %}
     <p style="color:var(--text-dim)">暂无信号数据,请先运行 data/etf_strategy/signal_check.py。</p>

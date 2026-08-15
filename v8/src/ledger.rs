@@ -120,7 +120,54 @@ pub struct PositionView {
     pub dist_target_pct: f64, // 现价距目标线还差多少
 }
 
-/// 取唯一 OPEN 持仓 + 最新行情, 计算跟踪指标。无持仓返回 None。
+/// 由持仓原始字段 + 最新行情, 推导跟踪指标(被 open_position / open_positions / position_for 复用)
+fn position_metrics(
+    conn: &Connection,
+    ts_code: &str,
+    name: &str,
+    buy_price: f64,
+    buy_qty: i64,
+    buy_date: &str,
+    stop: f64,
+    target: f64,
+    status: &str,
+) -> PositionView {
+    let latest: Option<(String, f64)> = conn
+        .query_row(
+            "SELECT trade_date, close FROM daily_bar WHERE ts_code = ? AND close IS NOT NULL
+             ORDER BY trade_date DESC LIMIT 1",
+            [ts_code],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .ok();
+    let (latest_date, latest_close) = latest.unwrap_or((buy_date.to_string(), buy_price));
+    let market_value = latest_close * buy_qty as f64;
+    let pnl = (latest_close - buy_price) * buy_qty as f64;
+    let pnl_pct = if buy_price > 0.0 { (latest_close / buy_price - 1.0) * 100.0 } else { 0.0 };
+    let hold_days = day_diff(buy_date, &latest_date);
+    let dist_stop_pct = if stop > 0.0 { (latest_close / stop - 1.0) * 100.0 } else { 0.0 };
+    let dist_target_pct = if target > 0.0 { (latest_close / target - 1.0) * 100.0 } else { 0.0 };
+    PositionView {
+        ts_code: ts_code.to_string(),
+        name: name.to_string(),
+        buy_price,
+        buy_qty,
+        buy_date: buy_date.to_string(),
+        stop_loss: stop,
+        target,
+        status: status.to_string(),
+        latest_date,
+        latest_close,
+        market_value,
+        pnl,
+        pnl_pct,
+        hold_days,
+        dist_stop_pct,
+        dist_target_pct,
+    }
+}
+
+/// 取唯一 OPEN 持仓 + 跟踪指标。无持仓返回 None。
 pub fn open_position(conn: &Connection) -> Result<Option<PositionView>, String> {
     let row: Option<(String, String, f64, i64, String, f64, f64, String)> = conn
         .query_row(
@@ -135,33 +182,58 @@ pub fn open_position(conn: &Connection) -> Result<Option<PositionView>, String> 
             },
         )
         .ok();
-    let (ts_code, name, buy_price, buy_qty, buy_date, stop, target, status) = match row {
-        Some(r) => r,
-        None => return Ok(None),
-    };
+    Ok(row.map(|(ts, name, bp, bq, bd, stop, tgt, st)| {
+        position_metrics(conn, &ts, &name, bp, bq, &bd, stop, tgt, &st)
+    }))
+}
 
-    // 最新行情
-    let latest: Option<(String, f64)> = conn
+/// 全部 OPEN 持仓(提醒/防线复用)
+pub fn open_positions(conn: &Connection) -> Result<Vec<PositionView>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT ts_code, name, buy_price, buy_qty, buy_date, stop_loss_price, target_price, status
+             FROM position WHERE status = 'OPEN' ORDER BY ts_code",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, f64>(2)?,
+                r.get::<_, i64>(3)?,
+                r.get::<_, String>(4)?,
+                r.get::<_, f64>(5)?,
+                r.get::<_, f64>(6)?,
+                r.get::<_, String>(7)?,
+            ))
+        })
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (ts, name, bp, bq, bd, stop, tgt, st) = row.map_err(|e| e.to_string())?;
+        out.push(position_metrics(conn, &ts, &name, bp, bq, &bd, stop, tgt, &st));
+    }
+    Ok(out)
+}
+
+/// 指定标的的 OPEN 持仓(无则 None)
+pub fn position_for(conn: &Connection, ts_code: &str) -> Result<Option<PositionView>, String> {
+    let row: Option<(String, String, f64, i64, String, f64, f64, String)> = conn
         .query_row(
-            "SELECT trade_date, close FROM daily_bar WHERE ts_code = ? AND close IS NOT NULL
-             ORDER BY trade_date DESC LIMIT 1",
-            [&ts_code],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            "SELECT ts_code, name, buy_price, buy_qty, buy_date, stop_loss_price, target_price, status
+             FROM position WHERE ts_code = ? AND status = 'OPEN' ORDER BY buy_date DESC LIMIT 1",
+            [ts_code],
+            |r| {
+                Ok((
+                    r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?,
+                    r.get(7)?,
+                ))
+            },
         )
         .ok();
-    let (latest_date, latest_close) = latest.unwrap_or((buy_date.clone(), buy_price));
-
-    let market_value = latest_close * buy_qty as f64;
-    let pnl = (latest_close - buy_price) * buy_qty as f64;
-    let pnl_pct = if buy_price > 0.0 { (latest_close / buy_price - 1.0) * 100.0 } else { 0.0 };
-    let hold_days = day_diff(&buy_date, &latest_date);
-    let dist_stop_pct = if stop > 0.0 { (latest_close / stop - 1.0) * 100.0 } else { 0.0 };
-    let dist_target_pct = if target > 0.0 { (latest_close / target - 1.0) * 100.0 } else { 0.0 };
-
-    Ok(Some(PositionView {
-        ts_code, name, buy_price, buy_qty, buy_date, stop_loss: stop, target,
-        status, latest_date, latest_close, market_value, pnl, pnl_pct, hold_days,
-        dist_stop_pct, dist_target_pct,
+    Ok(row.map(|(ts, name, bp, bq, bd, stop, tgt, st)| {
+        position_metrics(conn, &ts, &name, bp, bq, &bd, stop, tgt, &st)
     }))
 }
 

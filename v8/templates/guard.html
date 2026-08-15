@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}三关防线 · ETF v8{% endblock %}
+{% block nav_guard %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-warn">防上头铁律</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🛡 三关防线</h1>
+<div class="page-sub">{{ today }} · 想操作前先过三关:① 冷却期 ② 反向举证 ③ 规则检查</div>
+
+{% if passed %}
+<div class="card guard-pass">
+  <h2>✅ 已过三关</h2>
+  <p>系统放行,可去录入成交(人仍最终负责)。</p>
+  <p><a class="btn btn-primary" href="/trade?guard=ok&symbol={{ symbol }}&intent={{ intent }}">去录入成交 →</a></p>
+</div>
+{% else %}
+{% if let Some(msg) = result_msg %}
+<div class="card guard-fail">
+  <h2>⛔ 被拦截{% if let Some(st) = result_stage %} · {{ st }}{% endif %}</h2>
+  <p>{{ msg }}</p>
+</div>
+{% endif %}
+{% endif %}
+
+<form method="post" action="/guard">
+  <input type="hidden" name="ts_code" value="{{ symbol }}">
+
+  <div class="card">
+    <h2>操作意图</h2>
+    <div class="field-row">
+      <label>标的
+        <select name="ts_code">
+          {% for s in watch_symbols %}<option value="{{ s.0 }}" {% if s.0 == symbol %}selected{% endif %}>{{ s.1 }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>方向
+        <select name="intent">
+          <option value="BUY" {% if intent == "BUY" %}selected{% endif %}>买入 BUY</option>
+          <option value="ADD" {% if intent == "ADD" %}selected{% endif %}>加仓 ADD</option>
+          <option value="SELL" {% if intent == "SELL" %}selected{% endif %}>卖出 SELL</option>
+        </select>
+      </label>
+    </div>
+    <p>当前信号:<span class="sig sig-{{ signal }}">{{ signal }}</span></p>
+  </div>
+
+  <div class="card">
+    <h2>第 1 关 · 冷却期(24h 冷静)</h2>
+    <p class="{% if cooldown_ready %}pos{% else %}neg{% endif %}">{% if cooldown_ready %}✅ {% else %}⛔ {% endif %}{{ cooldown_msg }}</p>
+  </div>
+
+  <div class="card">
+    <h2>第 2 关 · 反向举证(至少 2 条)</h2>
+    <p class="page-sub">写“现在<strong>不该</strong>操作”的理由,逼自己找反面证据。填不出 = 情绪单。</p>
+    <label>① 估值 / 基本面反面论据
+      <textarea name="counter1" rows="2">{{ counter1 }}</textarea>
+    </label>
+    <label>② 资金 / 量价反面论据
+      <textarea name="counter2" rows="2">{{ counter2 }}</textarea>
+    </label>
+    <label>③ 技术 / 环境反面论据
+      <textarea name="counter3" rows="2">{{ counter3 }}</textarea>
+    </label>
+  </div>
+
+  <div class="card">
+    <h2>第 3 关 · 规则检查(自动)</h2>
+    <table>
+      <thead><tr><th>规则</th><th>结果</th><th>说明</th></tr></thead>
+      <tbody>
+      {% for r in rules %}
+        <tr>
+          <td>{{ r.name }}</td>
+          <td>{% if r.pass %}<span class="sig sig-BUY">通过</span>{% else %}<span class="sig sig-WAIT">未过</span>{% endif %}{% if r.block && !r.pass %} ⛔拦截{% endif %}</td>
+          <td class="{% if r.pass %}pos{% else %}neg{% endif %}">{{ r.detail }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="field-row">
+      <label>价格(预算/频率预检)
+        <input type="number" step="0.001" name="price" value="{{ "{:.3}"|format(price) }}">
+      </label>
+      <label>份额
+        <input type="number" step="1" name="qty" value="{{ "{:.0}"|format(qty) }}">
+      </label>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" type="submit">提交 · 过三关</button>
+</form>
+
+{% if !guards.is_empty() %}
+<div class="card">
+  <h2>近期防线记录</h2>
+  <table>
+    <thead><tr><th>ID</th><th>方向</th><th>关卡</th><th>结果</th><th>时间</th></tr></thead>
+    <tbody>
+    {% for g in guards %}
+      <tr><td>{{ g.id }}</td><td>{{ g.intent }}</td><td>{{ g.stage }}</td><td>{{ g.action }}</td><td class="num">{{ g.requested }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

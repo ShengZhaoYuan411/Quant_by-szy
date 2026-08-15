@@ -29,6 +29,11 @@ mod signal_view {
         pub deviation: String,
         pub deviation_pos: bool, // true = 站上(红/正), false = 之下
         pub signal: String,
+        pub strength: String,
+        /// 连续站上/跌破 MA20 天数(正=站上, 负=跌破, 0=未明)
+        pub consec_above: i32,
+        /// consec_above 的绝对值(模板展示用)
+        pub consec_abs: i32,
         /// 信号变化:前一日信号 → 当日信号(None = 无变化)
         pub change_from: Option<String>,
         pub change_to: Option<String>,
@@ -64,6 +69,9 @@ mod signal_view {
             deviation: format!("{:+.2}%", sig.deviation_pct),
             deviation_pos: sig.deviation_pct >= 0.0,
             signal: sig.signal.clone(),
+            strength: sig.strength.as_str().to_string(),
+            consec_above: sig.consec_above,
+            consec_abs: sig.consec_above.abs(),
             change_from,
             change_to,
             chart,
@@ -86,16 +94,18 @@ pub async fn signal_page(state: axum::extract::State<AppState>) -> Html<String> 
         Err(e) => return Html(format!("数据库锁失败: {e}")),
     };
 
+    let syms: Vec<String> = strategy::watch_symbols(&conn)
+        .unwrap_or_else(|_| strategy::WATCH_SYMBOLS.iter().map(|s| s.to_string()).collect());
     let mut cards = Vec::new();
-    for sym in strategy::WATCH_SYMBOLS {
-        if let Ok(Some(latest)) = strategy::latest_signal_for(&conn, &sym) {
-            let recent = strategy::recent_signals(&conn, &sym, 5).unwrap_or_default();
-            let chart = strategy::chart_svg_data(&conn, &sym, CHART_DAYS).ok().flatten();
+    for sym in &syms {
+        if let Ok(Some(latest)) = strategy::latest_signal_for(&conn, sym) {
+            let recent = strategy::recent_signals(&conn, sym, 5).unwrap_or_default();
+            let chart = strategy::chart_svg_data(&conn, sym, CHART_DAYS).ok().flatten();
             cards.push(signal_view::from(&latest, &recent, chart));
         }
     }
 
-    let mismatches = strategy::verify_against_table(&conn, &strategy::WATCH_SYMBOLS).unwrap_or(999);
+    let mismatches = strategy::verify_against_table(&conn, &syms).unwrap_or(999);
 
     let tmpl = SignalTemplate {
         today: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),

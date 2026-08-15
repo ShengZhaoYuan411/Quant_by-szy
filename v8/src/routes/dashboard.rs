@@ -2,7 +2,8 @@
 // 信号由 strategy 模块 Rust 自算, 与信号面板同源
 
 use askama::Template;
-use axum::response::Html;
+use axum::response::{Html, Redirect};
+use crate::reminder;
 use crate::templates::DashboardTemplate;
 use crate::strategy;
 use crate::AppState;
@@ -12,7 +13,7 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
 
     // 用 strategy 模块算信号(Rust 自算)
     let signals = match state.db.conn.lock() {
-        Ok(conn) => match strategy::latest_signals(&conn, &strategy::WATCH_SYMBOLS) {
+        Ok(conn) => match strategy::latest_signals(&conn, &strategy::watch_symbols(&conn).unwrap_or_default()) {
             Ok(sigs) => sigs
                 .iter()
                 .map(|s| crate::templates::SignalView {
@@ -43,6 +44,13 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         Err(_) => None,
     };
 
+    // 今日未读提醒(M3 本地降级:首页红标)
+    let today_date = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let reminders = match state.db.conn.lock() {
+        Ok(conn) => reminder::unacked_today(&conn, &today_date).unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+
     let data_date = signals
         .iter()
         .map(|s| s.trade_date.clone())
@@ -56,6 +64,18 @@ pub async fn dashboard(state: axum::extract::State<AppState>) -> Html<String> {
         signals,
         focus_chart,
         position,
+        reminders,
     };
     Html(tmpl.render().unwrap_or_else(|e| format!("模板渲染失败: {e}")))
+}
+
+/// 标记提醒已读(首页红标"知道了")
+pub async fn ack_reminder(
+    state: axum::extract::State<AppState>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Redirect {
+    if let Ok(conn) = state.db.conn.lock() {
+        let _ = reminder::ack(&conn, id);
+    }
+    Redirect::to("/")
 }

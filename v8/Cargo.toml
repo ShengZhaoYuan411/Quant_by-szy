@@ -2,28 +2,58 @@
 name = "etf_v8"
 version = "0.1.0"
 edition = "2021"
-description = "ETF 交易辅助系统 v8 — Rust + Web"
+description = "ETF 交易辅助系统 v8 — Rust + Web / 桌面(egui)"
+
+[package.metadata.rpm]
+package = "etf-v8"
+license = "MIT"
+summary = "ETF 交易辅助决策系统(桌面版)"
+description = "ETF 交易辅助决策系统 v8 — 信号跟踪 / 三关防线 / 成交录入。纯 Rust 桌面客户端(egui),零系统 WebView 依赖。"
+assets = [
+  { source = "target/release/etf-v8-desktop", target = "/usr/bin/etf-v8-desktop", mode = "755" },
+  { source = "resources/etf-v8.desktop", target = "/usr/share/applications/etf-v8.desktop", mode = "644" },
+  { source = "resources/icon.png", target = "/usr/share/icons/hicolor/128x128/apps/etf-v8.png", mode = "644" },
+]
+
+[lib]
+name = "etf_v8"
+path = "src/lib.rs"
 
 [[bin]]
 name = "etf-v8"
-path = "src/main.rs"
+path = "src/bin/etf-v8.rs"
+required-features = ["web"]
+
+[[bin]]
+name = "etf-v8-desktop"
+path = "src/bin/etf-v8-desktop.rs"
+required-features = ["desktop"]
+
+# 多 bin 分层: web(网页端)= axum/askama/tower, desktop(egui)= eframe/notify-rust
+# 共享后端(config/db/ledger/reminder/strategy/cli)始终编译
+[features]
+default = ["web", "desktop"]
+web = ["dep:axum", "dep:tower", "dep:tower-http", "dep:askama"]
+desktop = ["dep:eframe", "dep:notify-rust"]
 
 [dependencies]
-# Web 框架
-axum = { version = "0.8", features = ["macros"] }
-tokio = { version = "1", features = ["full"] }
-tower = "0.5"
-tower-http = { version = "0.6", features = ["fs", "trace"] }
+# 日志(共享后端也用, 非 feature gate)
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-# 模板(编译期)
-askama = "0.14"
+# Web 框架(网页版用, web feature)
+axum = { version = "0.8", features = ["macros"], optional = true }
+tokio = { version = "1", features = ["full"] }
+tower = { version = "0.5", optional = true }
+tower-http = { version = "0.6", features = ["fs", "trace"], optional = true }
+
+# 模板(编译期,网页版用, web feature)
+askama = { version = "0.14", optional = true }
 
 # 数据库(自带 SQLite 编译,免系统 sqlite-devel)
 rusqlite = { version = "0.32", features = ["bundled"] }
 
-# HTTP 客户端(NVIDIA NIM API)
+# HTTP 客户端(NVIDIA NIM API, 未来 AI 层用)
 reqwest = { version = "0.12", features = ["json"] }
 
 # 序列化
@@ -35,3 +65,8 @@ toml = "0.8"
 
 # 时间
 chrono = { version = "0.4", features = ["serde"] }
+
+# 桌面壳(egui 原生 GUI,零系统 WebView 依赖, desktop feature)
+eframe = { version = "0.36", optional = true, default-features = false, features = ["glow", "default_fonts", "x11", "links"] }
+# 桌面通知(破止损线/有提醒时弹气泡, desktop feature)
+notify-rust = { version = "4", optional = true }

@@ -177,7 +177,31 @@
         .kv { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 13px; color: var(--text-dim); }
         .kv b { color: var(--text); font-family: var(--mono); font-weight: 600; }
         .footer { text-align: center; color: var(--text-faint); font-size: 12px; padding: 30px 0 10px; }
-    </style>
+    .field-row { display:flex; gap:16px; flex-wrap:wrap; margin:8px 0; }
+.field-row label { flex:1; min-width:160px; }
+label { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--text-dim); margin:8px 0; }
+input, select, textarea {
+  background: var(--bg-card); color:var(--text); border:1px solid var(--border);
+  border-radius:6px; padding:8px 10px; font-size:14px; font-family:inherit; width:100%; box-sizing:border-box;
+}
+textarea { resize:vertical; }
+.btn { display:inline-block; padding:9px 16px; border-radius:6px; border:1px solid var(--border);
+  background:var(--bg-card); color:var(--text); text-decoration:none; cursor:pointer; font-size:14px; }
+.btn-primary { background:#1f6feb; border-color:#1f6feb; color:#fff; font-weight:600; }
+.btn-primary:hover { background:#388bfd; }
+.reminder-banner { background:#2d1418; border:1px solid #f85149; border-radius:8px; padding:12px 16px; margin-bottom:16px; }
+.reminder-banner strong { color:#f85149; }
+.reminder-banner ul { list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.reminder-banner li { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; font-size:13px; }
+.reminder-body { color:var(--text-dim); }
+.reminder-ack { color:#58a6ff; text-decoration:none; font-size:12px; }
+.reminder-ALERT { color:#f85149; }
+.reminder-WARN { color:#d29922; }
+.reminder-INFO { color:#58a6ff; }
+.guard-pass { border-color:#3fb950; }
+.guard-fail { border-color:#f85149; }
+.badge-warn { background:#3d2c0a; color:#d29922; border:1px solid #d2992255; }
+</style>
 </head>
 <body>
 <header>
@@ -189,7 +213,7 @@
             <a class="disabled" title="规划中">👁 监控池</a>
             <a class="disabled" title="规划中">🔬 调研</a>
             <a href="/trade" class="{% block nav_trade %}{% endblock %}">💰 成交</a>
-            <a class="disabled" title="规划中">🛡 防线</a>
+            <a href="/guard" class="{% block nav_guard %}{% endblock %}">🛡 防线</a>
         </nav>
         <div class="header-meta">
             {% block header_meta %}{% endblock %}

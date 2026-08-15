@@ -29,6 +29,9 @@ impl Db {
         let sql = include_str!("../migrations/001_v8_tables.sql");
         conn.execute_batch(sql)
             .map_err(|e| format!("v8 迁移失败: {e}"))?;
+        let sql2 = include_str!("../migrations/002_daily_reminder.sql");
+        conn.execute_batch(sql2)
+            .map_err(|e| format!("v8 迁移002失败: {e}"))?;
 
         Ok(Db { conn: Mutex::new(conn) })
     }

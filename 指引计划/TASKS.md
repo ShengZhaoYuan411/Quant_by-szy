@@ -88,10 +88,17 @@
 - [x] `routes/dashboard.rs` 日报视图(信号改用 strategy 模块,与信号面板同源)
 - [x] `main.rs --daily-report` CLI(cron 可调,含信号变化提示,核对不一致退出码非 0)
 
-### M2:监控池 + 持仓 + 成交录入
+### M2:监控池 + 持仓 + 成交录入 ✅ 已完成(2026-08-13)
 - [ ] `routes/watchlist.rs` 列表 + 增删 + 状态流转
 - [x] `routes/trade.rs` 成交录入 → trade_record + position(2026-08-13,见 ledger.rs)
 - [x] 持仓跟踪(成本/浮盈/距止损/距目标/持有天数,日报首页同步挂持仓卡)
+
+### M3b:每日自动推送(本地降级)✅ 已完成(2026-08-13)
+- [x] `daily_reminder` 表(migrations/002)+ `reminder.rs`(compute/publish/todays/ack)
+- [x] 提醒类型:信号翻转/偏离超阈/破止损线(ALERT)/达止盈/空仓+BUY 建仓;同日报 `kind:ts_code` 去重保留已读
+- [x] `cli --daily-report` 现算并写提醒;`scripts/daily_push.sh` 拉数+重算+打印供 cron
+- [x] 首页红标 banner + `GET /ack-reminder/{id}` 标记已读;止损施压复用此通道
+- [ ] 推送升级 Server酱(需 SendKey 迁 env,见 P0)
 
 ### M3:深度调研(NVIDIA NIM AI)
 - [ ] `ai/client.rs` NV NIM 调用 + key 缺失降级
@@ -99,10 +106,11 @@
 - [ ] `routes/research.rs` 3 agent 并发 → 共识矩阵渲染
 - [ ] deep_research 表记录
 
-### M4:三关防线 + 止损施压
-- [ ] `routes/guard.rs` 冷却期/反向举证/规则检查
-- [ ] `strategy/guard_rules.rs` 止损/止盈/加仓规则
-- [ ] guard_log 记录 + 日报标红
+### M4:三关防线 + 止损施压 ✅ 已完成(2026-08-13,本地版)
+- [x] `strategy/guard_rules.rs` 冷却期(信号生效≥1 交易日)/ 规则检查(信号一致性·加仓浮亏禁令·周频率·单一标的预算·止损尊重,含硬拦截)
+- [x] `routes/guard.rs` + `templates/guard.html` 三关流程页,过三关写 `guard_log`,放行跳转 `/trade?guard=ok`
+- [x] 止损施压接入 M3 提醒通道(破止损线→首页 ALERT 标红)
+- [ ] 推送/防线升级外部通道(待 Server酱 SendKey 就位)
 
 ### M5:周监控池扫描 cron 集成
 - [ ] `main.rs --scan-watchlist` CLI(多 agent 跑板块)
@@ -111,7 +119,7 @@
 ### 待对齐(多轮沟通)
 - [ ] NV NIM 具体模型选型(llama-3.3-70b / qwen / 其他)
 - [ ] 监控池"4 路板块"具体指哪些板块
-- [ ] 日报推送方式:cron 推送 / 仅 Web 查看
+- [x] 日报推送方式:先本地降级(cron→终端打印 + 首页标红);外部通道(Server酱)待 SendKey 迁 env(P0)
 - [ ] 第一单标的:159928(方案建议) vs 588000(记忆主攻)
 - [ ] 止盈策略目标价动态确定方法
 

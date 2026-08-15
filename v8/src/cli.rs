@@ -1,12 +1,14 @@
 // CLI 模式: --daily-report 日报输出(cron 可调, stdout 纯文本)
 
 use crate::db::Db;
+use crate::reminder;
 use crate::strategy;
 
 /// 生成日报文本。核对不一致时返回 Err(退出码非 0, 便于 cron 感知失败)。
 pub fn daily_report(db: &Db) -> Result<String, String> {
     let conn = db.conn.lock().map_err(|e| format!("锁失败: {e}"))?;
-    let symbols: Vec<&str> = strategy::WATCH_SYMBOLS.to_vec();
+    let symbols: Vec<String> = strategy::watch_symbols(&conn)
+        .unwrap_or_else(|_| strategy::WATCH_SYMBOLS.iter().map(|s| s.to_string()).collect());
 
     // 各标的最新信号 + 与前一交易日对比
     let mut rows: Vec<(strategy::MaSignal, String)> = Vec::new();
@@ -70,6 +72,13 @@ pub fn daily_report(db: &Db) -> Result<String, String> {
             "[核对] ⚠️ 不一致 {mismatches} 处, 请检查 etf_signal 表!\n"
         ));
     }
+
+    // M3 每日提醒(本地降级):计算 + 写库 + 文本
+    let reminders = reminder::compute(&conn, &today).unwrap_or_default();
+    let _ = reminder::publish(&conn, &today, &reminders);
+    out.push('\n');
+    out.push_str(&reminder::to_text(&reminders));
+    out.push('\n');
 
     Ok(out)
 }
