@@ -26,6 +26,7 @@ pub struct CreateTicketForm {
     pub price: f64,
     pub qty: i64,
     pub reason: String,
+    pub next: Option<String>,
 }
 
 pub async fn tickets_page(
@@ -63,7 +64,13 @@ pub async fn create_ticket(
         ticket::create(&conn, &form.ts_code, &form.side, form.price, form.qty, &form.reason)
     };
     match result {
-        Ok(id) => Redirect::to(&format!("/tickets?ok=指令单 {} 已创建", id)),
+        Ok(id) => {
+            if form.next.as_deref() == Some("trade") {
+                Redirect::to(&format!("/trade?ticket={}", id))
+            } else {
+                Redirect::to(&format!("/tickets?ok=指令单 {} 已创建", id))
+            }
+        }
         Err(e) => Redirect::to(&format!("/tickets?err={}", e)),
     }
 }

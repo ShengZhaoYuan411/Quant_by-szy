@@ -76,6 +76,23 @@ fn row_to_ticket(r: &rusqlite::Row) -> rusqlite::Result<Ticket> {
     })
 }
 
+/// 按 ID 获取单个指令单
+pub fn get(conn: &Connection, id: i64) -> Result<Option<Ticket>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, ts_code, side, price, qty, reason, status, created_at, executed_at
+             FROM order_ticket WHERE id = ?"
+        )
+        .map_err(|e| e.to_string())?;
+    let mut rows = stmt
+        .query_map([id], row_to_ticket)
+        .map_err(|e| e.to_string())?;
+    match rows.next() {
+        Some(r) => Ok(Some(r.map_err(|e| e.to_string())?)),
+        None => Ok(None),
+    }
+}
+
 /// 标记已执行
 pub fn mark_executed(conn: &Connection, id: i64) -> Result<(), String> {
     conn.execute(

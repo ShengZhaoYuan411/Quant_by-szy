@@ -69,7 +69,8 @@
             <input type="hidden" name="price" value="{{ d.price }}">
             <input type="hidden" name="qty" value="{{ d.qty }}">
             <input type="hidden" name="reason" value="决策评分 {{ d.score }} / {{ d.action }}">
-            <button class="btn" type="submit">生成指令单</button>
+            <input type="hidden" name="next" value="trade">
+            <button class="btn" type="submit">执行建议</button>
         </form>
         {% endif %}
     </div>

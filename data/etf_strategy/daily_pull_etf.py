@@ -29,10 +29,28 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from init_db import init_db, DB_PATH  # noqa: E402
 
 SYMBOLS = {
+    # 宽基
+    "sh510050": "上证50ETF",
+    "sh510300": "沪深300ETF",
+    "sh510500": "中证500ETF",
+    "sh512100": "中证1000ETF",
     "sh588000": "科创50ETF",
     "sz159915": "创业板ETF",
+    "sz159949": "创业板50ETF",
+    # 行业/主题
+    "sh512010": "医药ETF",
+    "sh512690": "酒ETF",
+    "sh512760": "半导体ETF",
+    "sh512880": "证券ETF",
+    "sh515030": "新能源车ETF",
+    "sh515790": "光伏ETF",
+    "sh516160": "新能源ETF",
+    "sz159928": "消费ETF",
+    "sz159992": "创新药ETF",
+    # 商品/海外
     "sh518880": "黄金ETF",
-    "sh510300": "沪深300ETF",
+    "sh513100": "纳指ETF",
+    "sh513500": "标普500ETF",
 }
 SLEEP_SEC = 0.5   # 新浪源限流保护, 与项目既有抓取脚本保持一致
 SOURCE_NAME = "akshare.fund_etf_hist_sina"

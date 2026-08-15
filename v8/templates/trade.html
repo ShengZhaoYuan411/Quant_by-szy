@@ -66,20 +66,39 @@
 
     {# ── 右列: 录入表单 ── #}
     <div class="card">
-        <h2>✍️ 录入成交</h2>
+        <h2>✍️ 录入成交{% if let Some(p) = prefill %} · 来自指令单 #{{ p.ticket_id }}{% endif %}</h2>
         <form method="post" action="/trade" style="display:grid;gap:10px">
+            {% if let Some(p) = prefill %}<input type="hidden" name="ticket" value="{{ p.ticket_id }}">{% endif %}
             <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">标的
                 <select name="ts_code" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    {% if let Some(p) = prefill %}
+                    <option value="{{ p.ts_code }}" selected>{{ p.ts_code }} {{ p.note }}</option>
+                    {% endif %}
                     <option value="sh588000">sh588000 科创50ETF(主攻)</option>
-                    <option value="sz159915">sz159915 创业板ETF</option>
-                    <option value="sh518880">sh518880 黄金ETF</option>
+                    <option value="sh510050">sh510050 上证50ETF</option>
                     <option value="sh510300">sh510300 沪深300ETF</option>
+                    <option value="sh510500">sh510500 中证500ETF</option>
+                    <option value="sh512100">sh512100 中证1000ETF</option>
+                    <option value="sz159915">sz159915 创业板ETF</option>
+                    <option value="sz159949">sz159949 创业板50ETF</option>
+                    <option value="sh512010">sh512010 医药ETF</option>
+                    <option value="sh512690">sh512690 酒ETF</option>
+                    <option value="sh512760">sh512760 半导体ETF</option>
+                    <option value="sh512880">sh512880 证券ETF</option>
+                    <option value="sh515030">sh515030 新能源车ETF</option>
+                    <option value="sh515790">sh515790 光伏ETF</option>
+                    <option value="sh516160">sh516160 新能源ETF</option>
+                    <option value="sz159928">sz159928 消费ETF</option>
+                    <option value="sz159992">sz159992 创新药ETF</option>
+                    <option value="sh518880">sh518880 黄金ETF</option>
+                    <option value="sh513100">sh513100 纳指ETF</option>
+                    <option value="sh513500">sh513500 标普500ETF</option>
                 </select>
             </label>
             <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">方向
                 <select name="side" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
-                    <option value="BUY">BUY 买入</option>
-                    <option value="SELL">SELL 卖出</option>
+                    <option value="BUY" {% if let Some(p) = prefill %}{% if p.side == "BUY" %}selected{% endif %}{% endif %}>BUY 买入</option>
+                    <option value="SELL" {% if let Some(p) = prefill %}{% if p.side == "SELL" || p.side == "REDUCE" %}selected{% endif %}{% endif %}>SELL 卖出</option>
                 </select>
             </label>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
@@ -87,10 +106,10 @@
                     <input name="trade_date" type="date" value="{{ today }}" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
                 </label>
                 <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">成交价
-                    <input name="price" type="text" placeholder="如 1.833" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    <input name="price" type="text" value="{% if let Some(p) = prefill %}{{ p.price }}{% endif %}" placeholder="如 1.833" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
                 </label>
                 <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">份额
-                    <input name="qty" type="text" placeholder="如 500" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    <input name="qty" type="text" value="{% if let Some(p) = prefill %}{{ p.qty }}{% endif %}" placeholder="如 500" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
                 </label>
             </div>
             <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
@@ -98,13 +117,12 @@
                     <input name="fee" type="text" value="0.1" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
                 </label>
                 <label style="display:grid;gap:4px;color:var(--text-dim);font-size:12px">备注(买入理由, 供日后复盘)
-                    <input name="note" type="text" placeholder="如: 08-12 收盘站上 MA20 触发买入" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
+                    <input name="note" type="text" value="{% if let Some(p) = prefill %}{{ p.note }}{% endif %}" placeholder="如: 08-12 收盘站上 MA20 触发买入" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px">
                 </label>
             </div>
             <button type="submit" style="background:var(--accent);color:#0d1117;border:none;border-radius:8px;padding:10px;font-weight:700;font-size:14px;cursor:pointer">记录成交</button>
         </form>
     </div>
-</div>
 
 {# ── 成交历史 ── #}
 <div class="card">
