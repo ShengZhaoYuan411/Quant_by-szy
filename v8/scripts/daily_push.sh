@@ -4,7 +4,7 @@
 #   30 15 * * 1-5 cd /path/Quant/v8 && ./scripts/daily_push.sh >> /var/log/etf_v8_push.log 2>&1
 
 set -u
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 ROOT="$(pwd)"
 DB_DIR="$ROOT/data/etf_strategy"
 V8_DIR="$ROOT/v8"

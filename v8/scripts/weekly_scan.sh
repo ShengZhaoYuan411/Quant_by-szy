@@ -3,7 +3,7 @@
 # 用法(cron 例, 周日 22:00):
 #   0 22 * * 0 cd /path/Quant/v8 && ./scripts/weekly_scan.sh >> /var/log/etf_v8_scan.log 2>&1
 set -u
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 ROOT="$(pwd)"
 DB_DIR="$ROOT/data/etf_strategy"
 V8_DIR="$ROOT/v8"
