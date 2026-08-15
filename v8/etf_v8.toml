@@ -3,7 +3,7 @@
 
 [server]
 host = "127.0.0.1"
-port = 8088
+port = 3081
 
 [database]
 # 相对项目根 ~/Projects/Quant

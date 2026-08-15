@@ -12,6 +12,7 @@ pub mod db;
 pub mod ledger;
 pub mod reminder;
 pub mod data_refresh;
+pub mod decision;
 pub mod strategy;
 
 #[cfg(feature = "web")]

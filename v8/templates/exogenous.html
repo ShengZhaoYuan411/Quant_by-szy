@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}外生因子 · ETF v8{% endblock %}
+{% block nav_exogenous %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">P1 数据层</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🌐 外生因子</h1>
+<div class="page-sub">{{ today }} · 用于后续把利率/汇率/资金面等外部数据接入决策评分</div>
+
+{% if factors.is_empty() %}
+<div class="card">
+    <h2>暂未导入外生因子</h2>
+    <p style="color:var(--text-dim)">表 `exogenous_factor` 已建好, 等待 Python/手工导入数据。格式: factor_name / trade_date / value / source。</p>
+</div>
+{% else %}
+<div class="card">
+    <h2>因子概览</h2>
+    <table>
+        <thead><tr><th>因子</th><th>记录数</th><th>最新日期</th><th>最新值</th></tr></thead>
+        <tbody>
+        {% for f in factors %}
+        <tr>
+            <td>{{ f.name }}</td>
+            <td class="num">{{ f.count }}</td>
+            <td class="num">{{ f.latest_date }}</td>
+            <td class="num">{{ f.latest_value }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if !sample.is_empty() %}
+<div class="card">
+    <h2>最近样本</h2>
+    <table>
+        <thead><tr><th>因子</th><th>日期</th><th>值</th><th>来源</th></tr></thead>
+        <tbody>
+        {% for r in sample %}
+        <tr><td>{{ r.name }}</td><td class="num">{{ r.date }}</td><td class="num">{{ r.value }}</td><td>{{ r.source }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

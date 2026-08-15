@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}回测 · ETF v8{% endblock %}
+{% block nav_backtest %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">MA20 规则</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">📈 规则回测</h1>
+<div class="page-sub">{{ today }} · 简单 MA20 策略: 收盘站上 MA20 全仓买入, 跌破全仓卖出; 未计手续费/滑点</div>
+
+<div class="card">
+<table>
+    <thead>
+        <tr><th>标的</th><th>代码</th><th>交易次数</th><th>胜率</th><th>累计收益</th><th>最大回撤</th><th>期末</th></tr>
+    </thead>
+    <tbody>
+    {% for r in results %}
+        <tr>
+            <td>{{ r.name }}</td>
+            <td class="num" style="color:var(--text-faint)">{{ r.ts_code }}</td>
+            <td class="num">{{ r.trades }}</td>
+            <td class="num">{{ "{:.1}"|format(r.win_rate) }}%</td>
+            <td class="num {% if r.total_return >= 0.0 %}pos{% else %}neg{% endif %}">{{ "{:+.2}"|format(r.total_return) }}%</td>
+            <td class="num neg">{{ "{:.2}"|format(r.max_drawdown) }}%</td>
+            <td class="num">{{ r.final_note }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="card">
+    <h2>说明</h2>
+    <p style="color:var(--text-dim);font-size:13px">
+        这是 P1 的轻量回测, 用来验证“系统建议”所依赖的 MA20 规则历史表现。
+        后续可扩展为 MA20 + 因子 + AI 状态的对比回测。
+    </p>
+</div>
+{% endblock %}

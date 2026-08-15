@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}选股 · ETF v8{% endblock %}
+{% block nav_watchlist %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">主动选股</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">👁 主动选股 / 监控池</h1>
+<div class="page-sub">{{ today }} · 系统根据 MA20 趋势、量价因子、AI 状态综合评分排序, 供你决定关注哪些标的</div>
+
+<div class="card">
+<table>
+    <thead>
+        <tr>
+            <th>排名</th><th>标的</th><th>代码</th><th>信号</th><th>评分</th><th>建议</th><th>参考价</th><th>建议份额</th><th>操作</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for d in decisions %}
+        <tr>
+            <td class="num">{{ loop.index }}</td>
+            <td>{{ d.name }}</td>
+            <td class="num" style="color:var(--text-faint)">{{ d.ts_code }}</td>
+            <td><span class="sig sig-{{ d.signal }}">{{ d.signal }}</span></td>
+            <td class="num">{{ d.score }}</td>
+            <td><span class="sig {% if d.action == "BUY" %}sig-BUY{% else %}sig-WAIT{% endif %}">{{ d.action }}</span></td>
+            <td class="num">{{ "{:.3}"|format(d.price) }}</td>
+            <td class="num">{{ d.qty }}</td>
+            <td><a href="/guard?symbol={{ d.ts_code }}&intent={% if d.action == "SELL" || d.action == "REDUCE" %}SELL{% else %}BUY{% endif %}">过防线</a></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="card">
+    <h2>说明</h2>
+    <p style="color:var(--text-dim);font-size:13px">
+        评分规则: MA20 信号 ± / Q4 低换手 ± / Q1 动量 ± / Q6 相对强弱 ± / AI 状态 ±。<br>
+        建议动作: BUY 表示系统认为可买入; HOLD 表示持仓继续; SELL/REDUCE 表示建议离场/减仓; WAIT 表示等待。
+    </p>
+</div>
+{% endblock %}

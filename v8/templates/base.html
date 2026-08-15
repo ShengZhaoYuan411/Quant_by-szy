@@ -219,9 +219,12 @@ textarea { resize:vertical; }
         <span class="brand"><span class="logo">📈</span>ETF v8<span class="sub">个人交易辅助</span></span>
         <nav>
             <a href="/" class="{% block nav_dashboard %}{% endblock %}">📊 日报</a>
+            <a href="/decision" class="{% block nav_decision %}{% endblock %}">🧭 决策</a>
+            <a href="/watchlist" class="{% block nav_watchlist %}{% endblock %}">👁 选股</a>
             <a href="/signal" class="{% block nav_signal %}{% endblock %}">🎯 信号</a>
-            <a class="disabled" title="规划中">👁 监控池</a>
-            <a class="disabled" title="规划中">🔬 调研</a>
+            <a href="/backtest" class="{% block nav_backtest %}{% endblock %}">📈 回测</a>
+            <a href="/research" class="{% block nav_research %}{% endblock %}">🔬 调研</a>
+            <a href="/exogenous" class="{% block nav_exogenous %}{% endblock %}">🌐 外生</a>
             <a href="/trade" class="{% block nav_trade %}{% endblock %}">💰 成交</a>
             <a href="/guard" class="{% block nav_guard %}{% endblock %}">🛡 防线</a>
         </nav>

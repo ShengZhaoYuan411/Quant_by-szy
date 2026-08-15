@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}决策 · ETF v8{% endblock %}
+{% block nav_decision %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">系统建议 · 人执行</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🧭 买卖决策面板</h1>
+<div class="page-sub">{{ today }} · 系统负责选股/买卖建议, 你在券商 App 执行后回录 · 可用资金 {{ "{:.0}"|format(free_cash) }} 元 / 总预算 {{ "{:.0}"|format(initial_cash) }} 元</div>
+
+<div class="grid grid-2">
+{% for d in decisions %}
+<div class="card">
+    <div class="sig-card-head">
+        <div>
+            <div class="sig-card-name">{{ d.name }} <span class="sig-card-code">{{ d.ts_code }}</span></div>
+            <div class="page-sub" style="margin:2px 0 0;font-size:12px">数据日 {{ d.trade_date }} · 评分 {{ d.score }}</div>
+        </div>
+        <span class="sig sig-{{ d.signal }}">{{ d.signal }}</span>
+    </div>
+
+    <div class="sig-stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="sig-stat">
+            <div class="label">建议动作</div>
+            <div class="value">{{ d.action }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">参考价</div>
+            <div class="value">{{ "{:.3}"|format(d.price) }}</div>
+        </div>
+        <div class="sig-stat">
+            <div class="label">建议份额</div>
+            <div class="value">{{ d.qty }}</div>
+        </div>
+    </div>
+
+    <p style="font-size:12px;color:var(--text-dim);margin:4px 0">
+        {% if d.has_position %}
+        持仓浮盈 {% if let Some(p) = d.pnl_pct %}{{ "{:+.2}"|format(p) }}%{% endif %}
+        {% else %}
+        当前空仓
+        {% endif %}
+        {% if let Some(r) = d.regime %} · AI 状态 {{ r }}{% endif %}
+    </p>
+
+    {% if d.turnover_label.is_some() || d.momentum_label.is_some() || d.rel_label.is_some() %}
+    <div class="factor-box" style="margin:8px 0">
+        <div class="factor-title">量价因子</div>
+        <div class="factor-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="factor-item"><div class="flabel">Q4 低换手</div><div class="fvalue">{% if let Some(t) = d.turnover_label %}{{ t }}{% endif %}</div></div>
+            <div class="factor-item"><div class="flabel">Q1 动量</div><div class="fvalue">{% if let Some(t) = d.momentum_label %}{{ t }}{% endif %}</div></div>
+            <div class="factor-item"><div class="flabel">Q6 相对强弱</div><div class="fvalue">{% if let Some(t) = d.rel_label %}{{ t }}{% endif %}</div></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="margin:10px 0 0">
+        {% for r in d.reasons %}
+        <div style="font-size:12px;color:var(--text-dim);padding:2px 0">· {{ r }}</div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:8px">
+        <a class="btn" href="/guard?symbol={{ d.ts_code }}&intent={% if d.action == "SELL" || d.action == "REDUCE" %}SELL{% else %}BUY{% endif %}">过防线</a>
+        <a class="btn" href="/trade?symbol={{ d.ts_code }}">录入成交</a>
+    </div>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

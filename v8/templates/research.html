@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}调研 · ETF v8{% endblock %}
+{% block nav_research %}active{% endblock %}
+{% block header_meta %}<span class="badge badge-ok">三 Agent 共识</span>{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🔬 深度调研</h1>
+<div class="page-sub">{{ today }} · {{ mode }}</div>
+
+<div class="card">
+<table>
+    <thead>
+        <tr><th>标的</th><th>估值面</th><th>资金面</th><th>技术面</th><th>共识</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            <td>{{ r.name }}<br><span class="num" style="color:var(--text-faint)">{{ r.ts_code }}</span></td>
+            <td style="white-space:normal;text-align:left">{{ r.valuation }}</td>
+            <td style="white-space:normal;text-align:left">{{ r.fund_flow }}</td>
+            <td style="white-space:normal;text-align:left">{{ r.technical }}</td>
+            <td><span class="sig {% if r.consensus == "BUY" %}sig-BUY{% else %}sig-WAIT{% endif %}">{{ r.consensus }}</span></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

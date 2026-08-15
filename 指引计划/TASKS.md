@@ -101,9 +101,9 @@
 - [ ] 推送升级 Server酱(需 SendKey 迁 env,见 P0)
 
 ### M3:深度调研(NVIDIA NIM AI)
-- [ ] `ai/client.rs` NV NIM 调用 + key 缺失降级
-- [ ] `ai/prompts.rs` 三 agent(估值/资金/技术)prompt
-- [ ] `routes/research.rs` 3 agent 并发 → 共识矩阵渲染
+- [x] `ai/client.rs` NV NIM 调用 + key 缺失降级
+- [ ] `ai/prompts.rs` 三 agent(估值/资金/技术)prompt(当前 research.rs 内联本地规则+NV NIM)
+- [x] `routes/research.rs` 调研页(本地规则模拟, 配置 key 后自动切 NV NIM)
 - [ ] deep_research 表记录
 
 ### M4:三关防线 + 止损施压 ✅ 已完成(2026-08-13,本地版)
@@ -121,6 +121,17 @@
 - [x] **M2 Python 研究侧** — `模型/v8_etf_signal/` 读 etf.db, 复用 v5.6 长线特征, 写入 `etf_ai_signal` 25,048 行/12标的, 无前视验证
 - [ ] **M3 外生因子注入** — 待勾选因子清单并做 IC 检验
 - [x] **M4 Rust 第4关** — `guard_rules.rs` 状态过滤(软规则), 表缺失自动降级
+
+### P1 决策闭环(2026-08-15 推进)
+- [x] 端口改为 3081, WebUI 可访问
+- [x] `decision.rs` 决策引擎 — 综合 MA20/量价因子/AI状态/持仓风控, 输出 评分/建议动作/参考价/建议份额
+- [x] `/decision` 买卖决策面板
+- [x] `/watchlist` 主动选股/监控池排序
+- [x] `/backtest` MA20 规则轻量回测
+- [x] `/research` 深度调研页(NV NIM key 缺失时本地规则降级)
+- [x] `migrations/003_exogenous.sql` 外生因子表 + `/exogenous` 页面
+- [ ] 外生因子真实数据导入 + IC 检验
+- [ ] 决策回测扩展为 MA20+因子+AI 状态对比
 
 ### 待对齐(多轮沟通)
 - [ ] NV NIM 具体模型选型(llama-3.3-70b / qwen / 其他)

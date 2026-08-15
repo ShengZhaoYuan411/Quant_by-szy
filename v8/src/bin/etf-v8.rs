@@ -97,6 +97,11 @@ async fn main() {
     let app = axum::Router::new()
         .route("/", axum::routing::get(routes::dashboard::dashboard))
         .route("/signal", axum::routing::get(routes::signal::signal_page))
+        .route("/decision", axum::routing::get(routes::decision::decision_page))
+        .route("/watchlist", axum::routing::get(routes::decision::watchlist_page))
+        .route("/backtest", axum::routing::get(routes::decision::backtest_page))
+        .route("/research", axum::routing::get(routes::research::research_page))
+        .route("/exogenous", axum::routing::get(routes::exogenous::exogenous_page))
         .route(
             "/trade",
             axum::routing::get(routes::trade::trade_page)

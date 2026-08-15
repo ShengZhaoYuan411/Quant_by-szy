@@ -3,6 +3,21 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.6.0 — P1 决策闭环: 选股/决策/调研/回测/外生因子(2026-08-15)
+
+> 愿景更新: 面向个人的理财系统, 系统深度参与选股/买卖决策, 人负责最终下单执行。WebUI 映射到 3081。
+
+- **feat(v8/decision)**: 新增 `src/decision.rs` 决策引擎
+  - 综合 MA20 信号、Q4/Q1/Q6 量价因子、AI 状态(`etf_ai_signal`)、持仓/止损/止盈, 输出综合评分、建议动作(BUY/SELL/REDUCE/HOLD/WAIT)、参考价、建议份额
+  - 新增 `/decision` 买卖决策面板、`/watchlist` 主动选股排序、`/backtest` MA20 规则轻量回测
+- **feat(v8/research)**: 新增 `/research` 深度调研页
+  - 配置 `NVIDIA_API_KEY` 时调用 NV NIM 三 Agent(估值/资金/技术); 未配置时降级为本地规则模拟
+  - 新增 `src/ai/client.rs` OpenAI 兼容客户端
+- **feat(v8/exogenous)**: 新增 `migrations/003_exogenous.sql` 外生因子表 + `/exogenous` 页面, 为利率/汇率/资金面数据预留存储
+- **feat(v8/web)**: 端口从 8088 改为 3081, 导航增加 决策/选股/回测/调研/外生
+- **test(v8)**: `cargo test --lib` 24 passed(含 decision 回测单测)
+- **todo**: 外生因子真实数据导入 + IC 检验; 决策回测扩展为 MA20+因子+AI 对比
+
 ## v8.5.0 / v7.2.0 — 并行量化模型流程(2026-08-15)
 
 > 多 CodeBuddy(hy3) 并行执行: v6 每日流程 + v7 M2 收口 + v8 模型接入优化 M1/M2/M4 + 待办清理。

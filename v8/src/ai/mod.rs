@@ -5,6 +5,8 @@
 //
 // 本模块只"读表 + 解析", 不训练、不调用模型(模型在 Python 侧, 见策划书 §3.3)。
 
+pub mod client;
+
 use rusqlite::Connection;
 
 /// 市场状态(由 Python 侧 _classify_market_regime 判定)
