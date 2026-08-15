@@ -3,6 +3,11 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.11.0 — 回测增加买入持有基准(2026-08-15)
+
+- **feat(v8/backtest)**: `/backtest` 增加“买入持有”收益列, 与 MA20 策略收益对比
+- **test(v8)**: `cargo test --lib` 24 passed
+
 ## v8.10.0 — 监控池管理 + cron 安装(2026-08-15)
 
 - **feat(v8/watchlist)**: `/watchlist` 增加监控池管理, 支持手动加入/移除/状态流转

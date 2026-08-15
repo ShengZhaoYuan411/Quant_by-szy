@@ -64,6 +64,7 @@ pub struct BacktestResult {
     pub trades: i64,
     pub win_rate: f64,
     pub total_return: f64,
+    pub buy_hold_return: f64,
     pub max_drawdown: f64,
     pub final_note: String,
 }
@@ -286,12 +287,18 @@ pub fn backtest_ma20(conn: &Connection) -> Result<Vec<BacktestResult>, String> {
 
         let total_return = (cash - 1.0) * 100.0;
         let win_rate = if trades > 0 { wins as f64 / trades as f64 * 100.0 } else { 0.0 };
+        let buy_hold_return = if rows.len() >= 2 && rows[0].1 > 0.0 {
+            (rows[rows.len() - 1].1 / rows[0].1 - 1.0) * 100.0
+        } else {
+            0.0
+        };
         out.push(BacktestResult {
             ts_code: sym.clone(),
             name: symbol_name(&sym).to_string(),
             trades,
             win_rate,
             total_return,
+            buy_hold_return,
             max_drawdown: max_dd * 100.0,
             final_note: format!("期末净值 {:.3}", cash),
         });
