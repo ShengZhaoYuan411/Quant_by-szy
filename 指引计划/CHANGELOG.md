@@ -3,6 +3,12 @@
 > 版本规则：`vX.Y.Z` — 语义化版本号（Semantic Versioning）。
 > 核心原则：先跑通「数据→策略→回测→评估」闭环，再谈实盘。
 
+## v8.9.0 — 外生因子导入/IC 脚本(2026-08-15)
+
+- **feat(v8/data)**: 新增 `data/etf_strategy/import_exogenous.py` 外生因子 CSV 导入脚本
+- **feat(v8/data)**: 新增 `data/etf_strategy/ic_test_exogenous.py` 外生因子 IC 检验脚本(Pearson/Spearman, 5/10/20 日)
+- **todo**: 待用户提供/接入真实外生因子数据后运行 IC 检验
+
 ## v8.8.0 — 决策复盘(2026-08-15)
 
 - **feat(v8/review)**: 新增 `/review` 决策复盘页, 对照系统指令单与实际成交, 显示是否执行/回录
